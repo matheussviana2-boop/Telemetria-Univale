@@ -350,7 +350,7 @@ function parseData(v){
   if(v==null||v===''||v===false||v===true) return null;
   if(v && typeof v.getTime==='function') return arredSeg(new Date(v.getTime()));
   if(typeof v==='number'){ // serial do Excel: sempre lido como hora de relógio
-    if(v<=0||v>200000) return null;
+    if(v<1||v>200000) return null; // < 1 = só horário, sem data (tratado por soHora/juntarDataHora)
     var ms=Math.round(v*86400000);
     var dias=Math.floor(ms/86400000), resto=Math.round((ms-dias*86400000)/1000);
     if(resto>=86400){dias++;resto-=86400;}
@@ -358,19 +358,53 @@ function parseData(v){
     return new Date(base.getUTCFullYear(),base.getUTCMonth(),base.getUTCDate(),
                     Math.floor(resto/3600),Math.floor(resto%3600/60),0);
   }
-  var s=String(v).trim();
-  if(!s||/^(false|true|n\/d|n\/a|-)$/i.test(s)) return null;
-  var m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/); // dd/mm/aa hh:mm[:ss]
+  var s=String(v).replace(/ /g,' ').trim();
+  if(!s||/^(false|true|n\/d|n\/a|-|--|—)$/i.test(s)) return null;
+  if(/^\d+([.,]\d+)?$/.test(s)) return parseData(parseFloat(s.replace(',','.'))); // serial do Excel gravado como texto
+  // separadores entre data e hora usados por alguns exports: "28/11/2026 - 06:30", "28/11/2026 às 06:30", "28/11/2026, 06:30"
+  s=s.replace(/\s*(?:-|,|às|as|a\b)\s*(?=\d{1,2}:\d{2})/i,' ');
+  var ampm=s.match(/\s*([AaPp])\.?\s*[Mm]\.?\s*$/); if(ampm) s=s.slice(0,ampm.index);
+  function hAjust(h){ if(!ampm) return h; var pm=/p/i.test(ampm[1]); if(pm&&h<12) return h+12; if(!pm&&h===12) return 0; return h; }
+  var m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/); // dd/mm/aa [hh:mm[:ss]] (aceita / - .)
   if(m){
     var ano=+m[3]; if(ano<100) ano+= (ano<70?2000:1900);
-    return new Date(ano,+m[2]-1,+m[1],+m[4],+m[5],0);
+    var dia=+m[1], mes=+m[2];
+    if(mes>12 && dia<=12){ var tmp=dia; dia=mes; mes=tmp; } // veio no padrão americano mm/dd
+    if(mes<1||mes>12||dia<1||dia>31) return null;
+    return new Date(ano,mes-1,dia,m[4]!=null?hAjust(+m[4]):0,m[5]!=null?+m[5]:0,0);
   }
-  m=s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/); // aaaa-mm-dd hh:mm[:ss]
-  if(m) return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],0);
-  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-  if(m){ var a2=+m[3]; if(a2<100) a2+=(a2<70?2000:1900); return new Date(a2,+m[2]-1,+m[1]); }
+  m=s.match(/^(\d{4})[\-\/.](\d{1,2})[\-\/.](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/); // aaaa-mm-dd [hh:mm[:ss]]
+  if(m) return new Date(+m[1],+m[2]-1,+m[3],m[4]!=null?hAjust(+m[4]):0,m[5]!=null?+m[5]:0,0);
+  if(/^\d{1,2}:\d{2}(:\d{2})?$/.test(s)) return null; // só horário: sem data não dá pra montar (ver juntarDataHora)
   var d2=new Date(s);
   return isNaN(d2.getTime())?null:semSeg(d2);
+}
+/* horário puro ("06:30", "6:30:00", fração do Excel 0,27...) -> {h,m}; null se não for só horário */
+function soHora(v){
+  if(v==null||v==='') return null;
+  if(v && typeof v.getTime==='function'){ return null; }
+  if(typeof v==='number'){
+    if(v<0||v>=1) return null;
+    var min=Math.round(v*1440); return {h:Math.floor(min/60)%24,m:min%60};
+  }
+  var s=String(v).replace(/ /g,' ').trim();
+  var ampm=s.match(/\s*([AaPp])\.?\s*[Mm]\.?\s*$/); if(ampm) s=s.slice(0,ampm.index);
+  var m=s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if(!m) { if(/^0([.,]\d+)?$/.test(s)) return soHora(parseFloat(s.replace(',','.'))); return null; }
+  var h=+m[1]; if(ampm){ var pm=/p/i.test(ampm[1]); if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; }
+  if(h>23||+m[2]>59) return null;
+  return {h:h,m:+m[2]};
+}
+/* monta data+hora a partir de uma coluna de data e outra de horário (ou de um valor que já tenha os dois) */
+function juntarDataHora(dataVal,horaVal){
+  var h=soHora(horaVal);
+  var d=parseData(dataVal);
+  if(h && d) return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h.h,h.m,0);
+  var dh=parseData(horaVal); if(dh && (dh.getHours()||dh.getMinutes())) return dh;
+  if(dataVal!=null && horaVal!=null && !h){
+    var j=parseData(String(dataVal)+' '+String(horaVal)); if(j) return j;
+  }
+  return dh||null;
 }
 function hhmm(d){ if(!d) return null;
   var p=function(n){return (n<10?'0':'')+n};
@@ -395,10 +429,19 @@ function acharCol(cols,alvos){
     var k=norm.indexOf(a);
     if(k>=0) return cols[k];
   }
+  // 2ª tentativa: ignora espaços, pontos, sublinhados etc. ("H. Prog" = "H.Prog" = "H_PROG")
+  var compacto=function(x){return normTexto(x).replace(/[^A-Z0-9]/g,'')};
+  var comp=cols.map(compacto);
+  for(var j=0;j<alvos.length;j++){
+    var k2=comp.indexOf(compacto(alvos[j]));
+    if(k2>=0 && comp[k2]!=='') return cols[k2];
+  }
   return null;
 }
 function tipoPlanilha(cols){
   var n=cols.map(normTexto);
+  var nc=cols.map(function(x){return normTexto(x).replace(/[^A-Z0-9]/g,'')});
+  if(nc.indexOf('HPROG')>=0 && n.indexOf('H.PROG')<0) n.push('H.PROG'); // "H. Prog", "H Prog"...
   if(n.indexOf('CODIGO CARTAO')>=0 || (n.indexOf('CARRO')>=0 && n.indexOf('HORA')>=0 && n.indexOf('TIPO')>=0 && n.indexOf('DATA')>=0 && n.indexOf('H.PROG')<0)) return 'passagens';
   if(n.indexOf('ZONA/PONTO')>=0 || (n.indexOf('RECEBIDA EM')>=0 && n.indexOf('FROTA')>=0)) return 'eventos';
   if(n.indexOf('H.PROG')>=0 || (n.indexOf('CARRO')>=0 && n.indexOf('ITINERARIO')>=0)) return 'viagens';
@@ -464,11 +507,8 @@ function prepararPassagens(linhas,origem){
     var tipo=normTexto(cTipo?r[cTipo]:'');
     if(cTipo && tipo && tipo.indexOf('PASSAGEIRO')<0) continue; // ignora eventos que não são embarque de passageiro
     var dataStr=cData?r[cData]:null, horaStr=cHora?r[cHora]:null;
-    var d=null;
-    if(dataStr!=null && horaStr!=null){
-      d=parseData(String(dataStr)+' '+String(horaStr));
-    }
-    if(!d) d=parseData(dataStr)||parseData(horaStr);
+    var d=juntarDataHora(dataStr,horaStr);
+    if(!d) d=parseData(dataStr);
     if(!d) continue;
     out.push({
       dt:d, ts:d.getTime(),
@@ -496,19 +536,52 @@ function prepararViagens(linhas){
     real1:g(['H.Real.1','H.Real_1','H.Real 1']), res1:g(['Res.Chegada']),
     fim:g(['H.Final']), mot:g(['Motorista']), oper:g(['Operadora']), cli:g(['Cliente']),
     linha:g(['Linha']), it:g(['Itinerário','Itinerario','Nome']), tipo:g(['Tipo']),
-    cc:g(['Centro de Custo']), km:g(['Km']), grupo:g(['Grupo']), obs:g(['obs','Obs','Observação','Observacao'])
+    cc:g(['Centro de Custo']), km:g(['Km']), grupo:g(['Grupo']), obs:g(['obs','Obs','Observação','Observacao']),
+    data:g(['Data','Data Viagem','Data da Viagem','Dia','Data Programada'])
   };
+  if(!c.prog0) c.prog0=g(['Hora Prog','Hora Programada','Horário Programado','Horario Programado','Partida Programada','Prog. Partida']);
+  if(!c.real0) c.real0=g(['Hora Real','Horário Real','Horario Real','Partida Real','Real Partida']);
+  if(!c.fim)   c.fim=g(['Hora Final','Horário Final','Horario Final','Fim','Chegada Real']);
+  // datas que vieram só com o horário ("06:30") e sem coluna de data são ancoradas depois (ancorarViagens)
+  var semData=0;
   for(var i=0;i<linhas.length;i++){
     var r=linhas[i];
-    var ini=parseData(r[c.real0]), fim=parseData(r[c.fim])||parseData(r[c.real1]);
-    var pini=parseData(r[c.prog0]), pfim=parseData(r[c.prog1]);
+    var dataBase=c.data?parseData(r[c.data]):null;
+    if(!dataBase){ // procura uma data completa em qualquer coluna de horário da própria linha
+      var cand=[c.prog0,c.real0,c.prog1,c.real1,c.fim];
+      for(var q=0;q<cand.length && !dataBase;q++){ if(cand[q]) dataBase=parseData(r[cand[q]]); }
+    }
+    var lerDH=function(col){
+      if(!col) return null;
+      var val=r[col];
+      var d=parseData(val);
+      if(d){
+        // coluna só com data (00:00) e horário em branco não serve como horário
+        return d;
+      }
+      var h=soHora(val);
+      if(!h) return null;
+      if(!dataBase){ semData++; return {pendente:h}; }
+      montouHora=true;
+      return new Date(dataBase.getFullYear(),dataBase.getMonth(),dataBase.getDate(),h.h,h.m,0);
+    };
+    var montouHora=false;
+    var bruto={prog0:lerDH(c.prog0),real0:lerDH(c.real0),prog1:lerDH(c.prog1),real1:lerDH(c.real1),fim:lerDH(c.fim)};
+    var pend=false;
+    for(var kk in bruto){ if(bruto[kk] && bruto[kk].pendente){ pend=true; } }
+    var vals={};
+    for(var k3 in bruto){ vals[k3]=(bruto[k3] && !bruto[k3].pendente)?bruto[k3]:null; }
+    if(montouHora) corrigirVirada(vals);
+    var ini=vals.real0, fim=vals.fim||vals.real1;
+    var pini=vals.prog0, pfim=vals.prog1;
     var carro=String(r[c.carro]==null?'':r[c.carro]).trim();
-    if(!carro && !pini) continue;
+    if(!carro && !pini && !(bruto.prog0&&bruto.prog0.pendente)) continue;
     out.push({
+      _horas: pend ? bruto : null,
       id:c.id?r[c.id]:null, status:String(r[c.status]==null?'':r[c.status]).trim(),
       carro:carro, carroN:normFrota(carro),
       ponto0:nomePonto(r[c.p0]), prog0:pini, real0:ini, res0:String(r[c.res0]==null?'':r[c.res0]),
-      ponto1:nomePonto(r[c.p1]), prog1:pfim, real1:parseData(r[c.real1]), res1:String(r[c.res1]==null?'':r[c.res1]),
+      ponto1:nomePonto(r[c.p1]), prog1:pfim, real1:vals.real1, res1:String(r[c.res1]==null?'':r[c.res1]),
       fim:fim, motorista:nomeMotorista(r[c.mot]),
       operadora:String(r[c.oper]==null?'':r[c.oper]).trim(),
       grupo:c.grupo?String(r[c.grupo]==null?'':r[c.grupo]).trim():'',
@@ -520,7 +593,41 @@ function prepararViagens(linhas){
       obs:c.obs?String(r[c.obs]==null?'':r[c.obs]).trim():''
     });
   }
+  out._colunas=cols; out._mapa=c; out._semData=semData;
   return out;
+}
+/* viagem que passa da meia-noite com horários montados a partir de "hh:mm": chegada < partida => +1 dia */
+function corrigirVirada(vals){
+  var ref=vals.real0||vals.prog0;
+  if(!ref) return;
+  ['prog1','real1','fim'].forEach(function(k){
+    var d=vals[k];
+    if(d && d.getTime() < ref.getTime()-6*3600000) vals[k]=new Date(d.getTime()+86400000);
+  });
+  if(vals.real0 && vals.prog0){ // real muito antes do programado (ex.: prog 23:50, real 00:05 do dia seguinte)
+    var dif=vals.real0.getTime()-vals.prog0.getTime();
+    if(dif < -12*3600000) vals.real0=new Date(vals.real0.getTime()+86400000);
+    else if(dif > 12*3600000) vals.real0=new Date(vals.real0.getTime()-86400000);
+  }
+}
+/* quando a planilha de viagens traz só horários (sem data), usa a data mais frequente dos eventos */
+function ancorarViagens(viagens,dataRef){
+  if(!viagens||!dataRef) return 0;
+  var n=0;
+  viagens.forEach(function(v){
+    if(!v._horas) return;
+    var vals={};
+    ['prog0','real0','prog1','real1','fim'].forEach(function(k){
+      var b=v._horas[k];
+      if(!b) { vals[k]=null; return; }
+      if(b.pendente) vals[k]=new Date(dataRef.getFullYear(),dataRef.getMonth(),dataRef.getDate(),b.pendente.h,b.pendente.m,0);
+      else vals[k]=b;
+    });
+    corrigirVirada(vals);
+    v.prog0=vals.prog0; v.real0=vals.real0; v.prog1=vals.prog1; v.real1=vals.real1; v.fim=vals.fim||vals.real1;
+    v._horas=null; n++;
+  });
+  return n;
 }
 
 /* ---------- cruzamento ---------- */
@@ -801,7 +908,7 @@ function calcularPassageiros(resultado,passagens,opt){
   }
   return resultado;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={normFrota:normFrota,normTexto:normTexto,nomePonto:nomePonto,nomeMotorista:nomeMotorista,parseData:parseData,prepararEventos:prepararEventos,prepararViagens:prepararViagens,prepararPassagens:prepararPassagens,cruzar:cruzar,calcularPassageiros:calcularPassageiros,agruparCartoesDaViagem:agruparCartoesDaViagem,contarABordo:contarABordo,contarTransportados:contarTransportados,contarNovosAposCorte:contarNovosAposCorte,tipoPlanilha:tipoPlanilha,dur:dur,hhmm:hhmm,motoristaBate:motoristaBate,ehIda:ehIda,ehVolta:ehVolta,sentidoViagem:sentidoViagem,linhasComCabecalhoAuto:linhasComCabecalhoAuto};}
+if(typeof module!=='undefined'&&module.exports){module.exports={soHora:soHora,juntarDataHora:juntarDataHora,ancorarViagens:ancorarViagens,acharCol:acharCol,normFrota:normFrota,normTexto:normTexto,nomePonto:nomePonto,nomeMotorista:nomeMotorista,parseData:parseData,prepararEventos:prepararEventos,prepararViagens:prepararViagens,prepararPassagens:prepararPassagens,cruzar:cruzar,calcularPassageiros:calcularPassageiros,agruparCartoesDaViagem:agruparCartoesDaViagem,contarABordo:contarABordo,contarTransportados:contarTransportados,contarNovosAposCorte:contarNovosAposCorte,tipoPlanilha:tipoPlanilha,dur:dur,hhmm:hhmm,motoristaBate:motoristaBate,ehIda:ehIda,ehVolta:ehVolta,sentidoViagem:sentidoViagem,linhasComCabecalhoAuto:linhasComCabecalhoAuto};}
 </script>
 <!-- ============ CORE:END ============ -->
 
@@ -844,10 +951,13 @@ function aplicarLinhas(alvo,linhas,nomeArquivo){
   if(alvo==='viagens'){
     DADOS.viagens=prepararViagens(linhas); DADOS.nomeV=nomeArquivo;
     $('chkV').checked=true;
-    $('stamp').textContent=dataDoRelatorio(DADOS.viagens)||'—';
+    atualizarCarimbo();
   }else if(alvo==='eventos'){
     DADOS.eventos=prepararEventos(linhas); DADOS.nomeE=nomeArquivo;
+    DADOS.eventos._linhas=linhas.length;
+    DADOS.eventos._colunas=linhas.length?Object.keys(linhas[0]):[];
     $('chkE').checked=true;
+    atualizarCarimbo();
   }else if(alvo==='passagens1'){
     DADOS.passagens1=prepararPassagens(linhas,'Mariana'); DADOS.nomeP1=nomeArquivo;
     $('chkP1').checked=true;
@@ -858,6 +968,24 @@ function aplicarLinhas(alvo,linhas,nomeArquivo){
     DADOS.passagens3=prepararPassagens(linhas,'Compartilhados'); DADOS.nomeP3=nomeArquivo;
     $('chkP3').checked=true;
   }
+}
+/* carimbo do topo: data das viagens; se as viagens vierem só com horário, ancora pela data dos eventos */
+function dataMaisFrequente(lista,getD){
+  var contagem={}, exemplo={};
+  (lista||[]).forEach(function(x){
+    var d=getD(x); if(!d) return;
+    var k=ddmm(d); contagem[k]=(contagem[k]||0)+1; exemplo[k]=d;
+  });
+  var melhor=null,max=-1;
+  for(var k in contagem){ if(contagem[k]>max){ max=contagem[k]; melhor=k; } }
+  return melhor?exemplo[melhor]:null;
+}
+function atualizarCarimbo(){
+  if(DADOS.viagens && DADOS.eventos){
+    var ref=dataMaisFrequente(DADOS.eventos,function(e){return e.dt});
+    if(ref) ancorarViagens(DADOS.viagens,ref);
+  }
+  $('stamp').textContent=dataDoRelatorio(DADOS.viagens)||'—';
 }
 /* data do relatório = data mais frequente entre as viagens carregadas (não a data de hoje) */
 function dataDoRelatorio(viagens){
@@ -882,8 +1010,8 @@ function receber(file,alvo,elDrop){
       alvo=tipo;
     }
     aplicarLinhas(alvo,linhas,file.name);
-    msg('');
-    if(DADOS.viagens&&DADOS.eventos) processar();
+    var avisos=(DADOS.viagens&&DADOS.eventos) ? processar() : diagnosticoPlanilhas();
+    msg(avisos.join('<br><br>'), avisos.length>0);
   });
 }
 /* botão "carregar tudo de uma vez": detecta o tipo de cada planilha pelo conteúdo
@@ -926,8 +1054,10 @@ function receberMultiplos(fileList){
         }
       }
       if(pendentes===0){
-        msg(erros.length? erros.join('<br>') : '', erros.length>0);
-        if(DADOS.viagens&&DADOS.eventos) processar();
+        var avisos=[];
+        if(DADOS.viagens&&DADOS.eventos) avisos=processar(); else avisos=diagnosticoPlanilhas();
+        var tudo=erros.concat(avisos);
+        msg(tudo.join('<br><br>'), tudo.length>0);
       }
     });
   });
@@ -937,10 +1067,11 @@ function passagensCombinadas(){
 }
 
 function processar(){
+  atualizarCarimbo();
   RESULTADO=cruzar(DADOS.viagens,DADOS.eventos,PADRAO);
   var passagens=passagensCombinadas();
   calcularPassageiros(RESULTADO,passagens,PADRAO);
-  avisarDivergenciaDeData();
+  var avisos=avisarDivergenciaDeData();
   popularGrupos();
   ligarFiltros();
   $('emptyState').style.display='none';
@@ -952,6 +1083,7 @@ function processar(){
   $('legPont').innerHTML=iconeCartao('#22C55E');
   $('tablewrap').style.display='block';
   desenhar();
+  return avisos;
 }
 /* aviso quando alguma planilha carregada (eventos ou cartões) tem data diferente das viagens —
    sinaliza qual planilha especificamente está com a data errada, pra facilitar a correção */
@@ -964,10 +1096,38 @@ function intervaloTs(lista,getTs){
   });
   return min===Infinity ? null : {min:min,max:max};
 }
+/* diagnóstico: explica na tela por que a data/pontualidade não apareceu, mostrando o que veio na planilha */
+function diagnosticoPlanilhas(){
+  var av=[];
+  var V=DADOS.viagens;
+  if(V && V.length){
+    var comData=V.filter(function(v){return v.real0||v.prog0;}).length;
+    var comReal=V.filter(function(v){return v.real0;}).length;
+    var mapa=V._mapa||{};
+    if(!comData){
+      var amostra=[];
+      var cols=[mapa.prog0,mapa.real0,mapa.fim];
+      av.push('<b>Viagens</b>'+(DADOS.nomeV?' ("'+esc(DADOS.nomeV)+'")':'')+': não consegui ler nenhuma data/hora de partida, por isso a data do relatório e a pontualidade não aparecem.'+
+        '<br>Coluna H.Prog: <b>'+esc(mapa.prog0||'não encontrada')+'</b> · H.Real: <b>'+esc(mapa.real0||'não encontrada')+'</b> · H.Final: <b>'+esc(mapa.fim||'não encontrada')+'</b>'+
+        (V._semData?'<br>A planilha traz só o horário (sem data) e não há coluna de data — carregue também a planilha de <b>Eventos</b> que a data é puxada dela.':'')+
+        '<br><span style="opacity:.8">Colunas recebidas: '+esc((V._colunas||[]).join(' | '))+'</span>');
+    }else if(!comReal){
+      av.push('<b>Viagens</b>: nenhuma viagem tem <b>H.Real</b> de partida preenchido (coluna "'+esc(mapa.real0||'não encontrada')+'"). Sem H.Real não há como cruzar com os eventos de pontualidade.');
+    }
+  }
+  var E=DADOS.eventos;
+  if(E && E._linhas && !E.length){
+    av.push('<b>Eventos</b>'+(DADOS.nomeE?' ("'+esc(DADOS.nomeE)+'")':'')+': '+E._linhas+' linhas lidas, mas nenhum evento de <b>PONTUALIDADE</b> com data válida. Confira se é o relatório de eventos certo (coluna Zona/Ponto com "PONTUALIDADE" e coluna "Recebida em").'+
+      '<br><span style="opacity:.8">Colunas recebidas: '+esc((E._colunas||[]).join(' | '))+'</span>');
+  }
+  return av;
+}
 function avisarDivergenciaDeData(){
-  if(!DADOS.viagens||!DADOS.viagens.length) return;
+  var diag=diagnosticoPlanilhas();
+  if(diag.length) return diag;
+  if(!DADOS.viagens||!DADOS.viagens.length) return [];
   var intV=intervaloTs(DADOS.viagens,function(v){return v.real0?v.real0.getTime():(v.prog0?v.prog0.getTime():null)});
-  if(!intV) return;
+  if(!intV) return [];
   function faixaTxt(i){ return ddmm(new Date(i.min))+(i.min!==i.max?' a '+ddmm(new Date(i.max)):''); }
   var problemas=[];
   function checar(rotulo,nomeArquivo,lista,getTs){
@@ -984,8 +1144,9 @@ function avisarDivergenciaDeData(){
   checar('Cartões · Santa Bárbara',DADOS.nomeP2,DADOS.passagens2,function(p){return p.ts});
   checar('Cartões · Compartilhados',DADOS.nomeP3,DADOS.passagens3,function(p){return p.ts});
   if(problemas.length){
-    msg('A planilha de <b>Viagens</b> está com data '+faixaTxt(intV)+'. As planilhas abaixo parecem ser de outro dia — confira se subiu o arquivo certo:<br>• '+problemas.join('<br>• '),true);
+    return ['A planilha de <b>Viagens</b> está com data '+faixaTxt(intV)+'. As planilhas abaixo parecem ser de outro dia — confira se subiu o arquivo certo:<br>• '+problemas.join('<br>• ')];
   }
+  return [];
 }
 function popularGrupos(){
   var sel=$('filterGrupo');
