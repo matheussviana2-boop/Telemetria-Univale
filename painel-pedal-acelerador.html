@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedal de Acelerador — Univale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --teal:#00A19B; --teal-d:#00827D; --aqua:#10CFC9; --red:#EA0029;
+  --crit:#EA0029; --warn:#E8A317; --ok:#B7C0C7; --good:#00A19B;
+  --bg:#F3F5F6; --card:#FFFFFF; --ink:#16232A; --ink2:#4F5E68; --ink3:#87939C; --line:#E2E7EA; --soft:#F7F9FA;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;margin:0;letter-spacing:-.01em}
+
+/* Cabeçalho */
+.top{background:var(--ink);color:#fff}
+.top-in{max-width:1440px;margin:0 auto;padding:18px 28px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.mark{font-family:"Bricolage Grotesque";font-weight:700;font-size:20px;letter-spacing:.06em;color:#fff;padding-right:14px;border-right:1px solid rgba(255,255,255,.2)}
+.mark span{color:var(--aqua)}
+.brand h1{font-size:22px;font-weight:700}
+.brand small{display:block;color:#9FB0BA;font-size:12px;margin-top:1px}
+.fetch{margin-left:auto;display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.fld{display:flex;flex-direction:column;gap:3px}
+.fld label{font-size:11px;color:#9FB0BA;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.top input[type=date]{background:#22323A;border:1px solid #33454E;color:#fff;border-radius:8px;padding:7px 10px;color-scheme:dark}
+.quick{display:flex;gap:4px}
+.quick button{background:#22323A;border:1px solid #33454E;color:#C9D6DC;border-radius:8px;padding:7px 10px;cursor:pointer;font-weight:600;font-size:12.5px}
+.quick button:hover{border-color:#6E828C}
+.quick button.on{background:#fff;color:var(--ink);border-color:#fff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.btn:hover{border-color:var(--ink3)}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.pri:hover{background:var(--teal-d)}
+.btn.ghost{background:transparent;border-color:#3A4D57;color:#DDE6EA}
+.btn.ghost:hover{border-color:#6E828C}
+.btn.icon{padding:8px 10px}
+.btn svg{width:16px;height:16px}
+
+/* Filtros */
+.bar{position:sticky;top:0;z-index:20;background:rgba(243,245,246,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1440px;margin:0 auto;padding:10px 28px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600;color:var(--ink2)}
+.seg button.on{background:var(--ink);color:#fff}
+.bar select,.bar input[type=search],.bar input[type=number]{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.bar input[type=search]{width:210px}
+.bar input[type=number]{width:66px;text-align:right}
+.lim{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:13px;color:var(--ink2)}
+.lim b{font-weight:600;color:var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.lbl{font-size:12px;color:var(--ink2);font-weight:600}
+
+main{max-width:1440px;margin:0 auto;padding:22px 28px 60px}
+.period{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.period h2{font-size:18px}
+.period span{color:var(--ink2);font-size:13px}
+
+/* KPIs */
+.aviso{background:#FFF7E6;border:1px solid #F3D79B;color:#5C4300;border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:13px;line-height:1.7}
+.btn.sm{padding:3px 10px;font-size:12px;margin-left:2px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden}
+.kpi .t{font-size:12px;color:var(--ink2);font-weight:600}
+.kpi .v{font-family:"Bricolage Grotesque";font-size:30px;font-weight:700;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:16px;font-weight:500;color:var(--ink2);margin-left:2px}
+.kpi .s{font-size:12px;color:var(--ink3);margin-top:3px}
+.kpi.hl::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+
+/* Cartões */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.card-h h3{font-size:16px;font-weight:700}
+.card-h p{margin:2px 0 0;color:var(--ink2);font-size:12.5px}
+.chart{position:relative;height:340px}
+.chart.sm{height:260px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* Tabela */
+.tbl-wrap{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--soft);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);cursor:pointer;user-select:none;z-index:1}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
+th .arr{opacity:.5;margin-left:3px}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#F2FAF9}
+td .nm{font-weight:600}
+td .sub{color:var(--ink3);font-size:12px}
+.pedal-cell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.minibar{width:70px;height:6px;background:#EDF1F3;border-radius:3px;overflow:hidden}
+.minibar i{display:block;height:100%;border-radius:3px}
+.delta.up{color:#B4001F}.delta.dn{color:var(--teal-d)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.crit{background:#FDE6EA;color:#B4001F}
+.pill.warn{background:#FDF2DC;color:#8A5A00}
+.pill.ok{background:#EEF1F3;color:#4F5E68}
+.pill.good{background:#DDF4F3;color:#006F6B}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--ink);color:var(--ink);background:#EEF1F3}
+
+/* Vazio / carregando */
+.empty{background:#fff;border:1px dashed #C8D1D6;border-radius:var(--r);padding:60px 20px;text-align:center;color:var(--ink2)}
+.empty h2{font-size:20px;color:var(--ink);margin-bottom:6px}
+.empty .acts{display:flex;gap:10px;justify-content:center;margin-top:18px}
+.loading{position:fixed;inset:0;background:rgba(22,35,42,.35);display:none;align-items:center;justify-content:center;z-index:60}
+.loading.on{display:flex}
+.loading div{background:#fff;padding:18px 22px;border-radius:12px;display:flex;align-items:center;gap:12px;font-weight:600}
+.spin{width:18px;height:18px;border:3px solid #D5EFEE;border-top-color:var(--teal);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;transition:.25s;z-index:70;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(22,35,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow:auto}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;width:min(900px,100%);padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.mbox.sm{width:min(520px,100%)}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.mhead h2{font-size:22px}
+.mhead .sub{color:var(--ink2);font-size:13px;margin-top:3px}
+.x{border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--ink3);line-height:1}
+.mk{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.mk div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.mk .t{font-size:11.5px;color:var(--ink2);font-weight:600}
+.mk .v{font-family:"Bricolage Grotesque";font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.resumo{background:#F2FAF9;border:1px solid #CBEBE9;border-radius:10px;padding:12px 14px;font-size:13px;margin:14px 0;white-space:pre-wrap}
+.form label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+.form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.form .hint{font-size:12px;color:var(--ink3);margin-top:4px}
+.note{font-size:12px;color:var(--ink3);margin-top:18px;line-height:1.6}
+
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:900px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.lim{margin-left:0}.fetch{margin-left:0}.mk{grid-template-columns:repeat(2,1fr)}}
+@media print{.bar,.fetch,.btn{display:none!important}.card,.kpi{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="mark">UNI<span>VALE</span></div>
+      <div>
+        <h1>Pedal de Acelerador</h1>
+        <small>Núcleo de Qualidade e Performance · Telemetria</small>
+      </div>
+    </div>
+    <div class="fetch">
+      <div class="fld"><label>Período</label><div class="quick" id="quick">
+        <button data-p="ontem">Ontem</button><button data-p="7">7 dias</button><button data-p="30" class="on">30 dias</button><button data-p="mes">Mês atual</button><button data-p="mesant">Mês anterior</button></div></div>
+      <div class="fld"><label for="ini">Início</label><input type="date" id="ini"></div>
+      <div class="fld"><label for="fim">Fim</label><input type="date" id="fim"></div>
+      <button class="btn pri" id="bBuscar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
+      <button class="btn ghost" id="bArquivo" title="Abrir um JSON salvo da API (ex.: Save Response no Postman)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Abrir JSON</button>
+      <button class="btn ghost icon" id="bCfg" title="Configurar conexão">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</header>
+
+<div class="bar" id="bar" hidden>
+  <div class="bar-in">
+    <div class="seg" id="segView">
+      <button data-v="mot" class="on">Motoristas</button>
+      <button data-v="vei">Veículos</button>
+    </div>
+    <select id="fEmp" aria-label="Empresa"></select>
+    <select id="fTipo" aria-label="Tipo de veículo" title="Tipo pelo prefixo da frota (F, M, V, A…). Tipos diferentes têm perfis de pedal diferentes."></select>
+    <input type="search" id="fQ" placeholder="Buscar nome, matrícula, frota, placa…">
+    <span class="lbl" title="Só entra no ranking quem tiver pelo menos este número de dias com leitura no período">Mín. de dias</span><input type="number" id="fMin" min="1" value="3">
+    <span class="lbl" title="Dias em que o veículo rodou menos que isso (pelo hodômetro) ficam de fora: a média do pedal fica distorcida">Mín. km/dia</span><input type="number" id="fKm" min="0" value="5">
+    <div class="lim">
+      <span class="dot" style="background:var(--crit)"></span>Crítico ≥ <input type="number" id="lCrit" step="0.5">%
+      <span class="dot" style="background:var(--warn)"></span>Atenção ≥ <input type="number" id="lWarn" step="0.5">%
+      <span class="dot" style="background:var(--good)"></span>Referência ≤ <input type="number" id="lGood" step="0.5">%
+      <button class="btn" id="bSug" title="Recalcula os limites pelos percentis da frota (P90, P75 e P10)">Sugerir</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section id="empty" class="empty">
+    <h2>Nenhum dado carregado</h2>
+    <div>Escolha o período e clique em <b>Buscar</b> para consultar a API da TransitWay,<br>ou abra o JSON salvo da consulta <code>acelerador_dia</code>.</div>
+    <div class="acts">
+      <button class="btn pri" onclick="buscar()">Buscar período</button>
+      <button class="btn" onclick="document.getElementById('file').click()">Abrir JSON</button>
+    </div>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="period"><h2 id="pTitulo"></h2><span id="pSub"></span></div>
+
+    <div class="aviso" id="aviso" hidden></div>
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-h"><div><h3 id="tMaior">Maior % de pedal</h3><p id="sMaior">Prioridade de tratativa · os 10 mais altos</p></div></div>
+        <div class="chart" id="wMaior"><canvas id="cMaior"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3 id="tMenor">Menor % de pedal</h3><p id="sMenor">Referências de condução · os 10 mais baixos</p></div></div>
+        <div class="chart" id="wMenor"><canvas id="cMenor"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-h"><div><h3>Distribuição por faixa de % de pedal</h3><p id="dSub">Quantidade por faixa</p></div></div>
+        <div class="chart sm"><canvas id="cFaixa"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>% de pedal × RPM médio</h3><p>Pedal alto com RPM alto indica condução mais agressiva</p></div>
+          <div class="legend" id="lgScatter"></div></div>
+        <div class="chart sm"><canvas id="cScatter"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" id="cardDia" style="margin-bottom:16px">
+      <div class="card-h"><div><h3>Evolução diária da média da frota</h3><p>Média de % de pedal por dia, com os limites de atenção e crítico</p></div></div>
+      <div class="chart sm"><canvas id="cDia"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div><h3 id="tTab">Ranking completo</h3><p id="tTabSub">Clique em uma linha para ver o detalhe e o resumo de tratativa</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="bTrat">Lista de tratativa (.xlsx)</button>
+          <button class="btn" id="bXls">Exportar ranking (.xlsx)</button>
+        </div>
+      </div>
+      <div class="chips" id="chips" style="margin-bottom:10px"></div>
+      <div class="tbl-wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+      <div class="note" id="nota"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Detalhe -->
+<div class="modal" id="mDet"><div class="mbox">
+  <div class="mhead"><div><h2 id="dNome"></h2><div class="sub" id="dSub2"></div></div><button class="x" onclick="fechar('mDet')">×</button></div>
+  <div class="mk" id="dKpi"></div>
+  <div class="resumo" id="dResumo"></div>
+  <div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn pri" id="bCopiar">Copiar resumo</button></div>
+  <div class="chart sm" style="height:200px;margin-bottom:14px" id="wDetDia"><canvas id="cDetDia"></canvas></div>
+  <div class="tbl-wrap" style="max-height:320px"><table><thead id="dHead"></thead><tbody id="dBody"></tbody></table></div>
+</div></div>
+
+<!-- Configuração -->
+<div class="modal" id="mCfg"><div class="mbox sm">
+  <div class="mhead"><div><h2>Conexão com a API</h2><div class="sub">O painel consulta a TransitWay por um script do Google Apps Script, que guarda o usuário e a senha. Nada de senha fica neste arquivo.</div></div><button class="x" onclick="fechar('mCfg')">×</button></div>
+  <div class="form">
+    <label for="cUrl">URL do App da Web (Apps Script)</label>
+    <input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="cTok">Token de acesso</label>
+    <input id="cTok" placeholder="mesmo valor de TOKEN no script">
+    <div class="hint">Os dados ficam salvos só neste navegador.</div>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+    <button class="btn" onclick="fechar('mCfg')">Cancelar</button>
+    <button class="btn pri" id="bSalvarCfg">Salvar</button>
+  </div>
+</div></div>
+
+<div class="loading" id="loading"><div><span class="spin"></span><span id="loadMsg">Consultando…</span></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   Estado e utilitários
+   ========================================================= */
+const COR = {crit:'#EA0029', warn:'#E8A317', ok:'#B7C0C7', good:'#00A19B'};
+const ROT = {crit:'Crítico', warn:'Atenção', ok:'Adequado', good:'Referência'};
+const ICO = {crit:'▲', warn:'●', ok:'–', good:'▼'};
+const S = { raw:[], semPedal:0, meta:{}, view:'mot', emp:'', tipo:'', q:'', minDias:3, minKm:5, cls:'',
+            lim:{crit:null, warn:null, good:null}, sort:{k:'pedal', dir:-1}, charts:{}, ents:[], det:null };
+
+const $ = s => document.querySelector(s);
+const nf1 = new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const nf0 = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+const f1 = v => v==null||isNaN(v) ? '—' : nf1.format(v);
+const f0 = v => v==null||isNaN(v) ? '—' : nf0.format(v);
+const num = v => { if(v===null||v===undefined||v==='') return null; const n=parseFloat(String(v).replace(',','.')); return isFinite(n)?n:null; };
+const dBR = s => s ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : '';
+const dCurto = s => s ? s.slice(8,10)+'/'+s.slice(5,7) : '';
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+function pct(sorted,p){ if(!sorted.length) return null; const i=(sorted.length-1)*p, lo=Math.floor(i), hi=Math.ceil(i); return sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo); }
+const half = v => Math.round(v*2)/2;
+const store = { get(k){ try{return JSON.parse(localStorage.getItem('pedal.'+k));}catch(e){return null;} },
+                set(k,v){ try{localStorage.setItem('pedal.'+k,JSON.stringify(v));}catch(e){} } };
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),4200); }
+function loading(on,m){ $('#loading').classList.toggle('on',on); if(m) $('#loadMsg').textContent=m; }
+function abrir(id){ $('#'+id).classList.add('on'); }
+function fechar(id){ $('#'+id).classList.remove('on'); }
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('on'); }));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on')); });
+
+function primeiroUltimo(n){ const p=String(n||'').trim().split(/\s+/); if(p.length<=2) return p.join(' '); return p[0]+' '+p[p.length-1]; }
+function titulo(n){ return String(n||'').toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\s(De|Da|Do|Dos|Das|E)\s/g,s=>s.toLowerCase()); }
+
+/* =========================================================
+   Carga de dados
+   ========================================================= */
+function normalizar(arr){
+  let semPedal=0;
+  const out=[];
+  for(const r of arr){
+    const pedal=num(r.media_acelerador);
+    if(pedal==null){ semPedal++; continue; }
+    const hi=num(r.hodometro_inicio), hf=num(r.hodometro_fim);
+    let km = (hi!=null && hf!=null && hf>=hi) ? hf-hi : null;
+    if(km!=null && km>3000) km=null; // leitura inconsistente
+    const mot = r.motorista ?? r.motorista_codigo_bs ?? null;
+    out.push({
+      dia:String(r.dia||'').slice(0,10), emp:r.empresa ?? '', tel:r.telemetria,
+      vei:r.veiculo ?? r.veiculo_codigo ?? null, veiNum:r.veiculo_numero||'', placa:r.veiculo_placa||'',
+      mot, motNome:String(r.motorista_nome||r.motorista_nome_bs||'').trim(), mat:String(r.motorista_matricula_bs||'').trim(),
+      pedal, rpm:num(r.media_rpm), vel:num(r.media_velocidade), km,
+      // qualidade do dado
+      semLeitura: pedal===0,               // telemetria não registrou pedal no dia (vem 0 / RPM 0)
+      invalido: pedal<0 || pedal>=99,      // média diária impossível de ocorrer em operação
+      tipo: ((String(r.veiculo_numero||'').match(/^[A-Za-z]+/)||['?'])[0]).toUpperCase()
+    });
+  }
+  return {dados:out, semPedal};
+}
+// motivo para desconsiderar um registro (ou null se ele entra na análise)
+function motivoFora(r){
+  if(r.semLeitura) return 'semLeitura';
+  if(r.invalido) return 'invalido';
+  if(S.minKm>0 && r.km!=null && r.km<S.minKm) return 'baixaRodagem';
+  return null;
+}
+const motOk = r => r.mot!=null && r.mot!==0 && r.mot!=='0';
+const veiRot = r => (r.veiNum||('Cód. '+r.vei)) + (r.placa?' · '+r.placa:'');
+const motRot = r => motOk(r) ? (titulo(r.motNome)||('Cód. '+r.mot)) : 'Sem motorista identificado';
+
+function carregar(arr, meta){
+  if(!Array.isArray(arr)) { toast('O arquivo não tem a lista de registros esperada.'); return; }
+  const {dados,semPedal}=normalizar(arr);
+  if(!dados.length){ toast('Nenhum registro no período.'); return; }
+  S.raw=dados; S.semPedal=semPedal; S.meta=meta||{};
+  // empresas
+  const emps=[...new Set(dados.map(r=>String(r.emp)))].sort((a,b)=>a-b);
+  $('#fEmp').innerHTML='<option value="">Todas as empresas</option>'+emps.map(e=>`<option value="${esc(e)}">Empresa ${esc(e)}</option>`).join('');
+  if(!emps.includes(S.emp)) S.emp='';
+  montarTipos();
+  $('#fEmp').value=S.emp;
+  const dias=[...new Set(dados.map(r=>r.dia))].sort();
+  if(S.minDias>dias.length){ S.minDias=Math.max(1,dias.length); $('#fMin').value=S.minDias; }
+  // limites: usa os salvos; se não houver, sugere pelos percentis
+  carregarLim();
+  $('#empty').hidden=true; $('#dash').hidden=false; $('#bar').hidden=false;
+  render();
+}
+
+async function buscar(){
+  const cfg=store.get('cfg')||{};
+  if(!cfg.url){ abrirCfg(); toast('Informe a URL do Apps Script para consultar a API.'); return; }
+  const ini=$('#ini').value, fim=$('#fim').value||ini;
+  if(!ini){ toast('Escolha a data de início.'); return; }
+  const n=(new Date(fim)-new Date(ini))/864e5+1;
+  loading(true, n>1 ? `Consultando ${n} dias na TransitWay…` : 'Consultando a TransitWay…');
+  try{
+    const u=new URL(cfg.url);
+    u.searchParams.set('inicio',ini); u.searchParams.set('fim',fim);
+    if(cfg.token) u.searchParams.set('token',cfg.token);
+    const res=await fetch(u.toString());
+    const j=await res.json();
+    if(j.ok===false) throw new Error(j.erro||'erro no script');
+    const arr=Array.isArray(j)?j:j.dados;
+    carregar(arr,{fonte:'API TransitWay', ini, fim, de:j.disponivel_de, ate:j.disponivel_ate});
+    if(!arr || !arr.length) toast(`A API não tem dados nesse período${j.disponivel_de?` (disponível de ${dBR(j.disponivel_de)} a ${dBR(j.disponivel_ate)})`:''}.`);
+  }catch(e){
+    toast('Não foi possível consultar: '+e.message);
+  }finally{ loading(false); }
+}
+
+$('#file').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{ try{ const j=JSON.parse(rd.result); carregar(Array.isArray(j)?j:(j.dados||j.data),{fonte:'Arquivo '+f.name}); }catch(err){ toast('Arquivo inválido: '+err.message); } };
+  rd.readAsText(f,'utf-8'); e.target.value='';
+});
+
+/* =========================================================
+   Agregação e classificação
+   ========================================================= */
+function registrosEmpresa(){ return S.raw.filter(r=>(!S.emp || String(r.emp)===S.emp) && (!S.tipo || r.tipo===S.tipo)); }
+function montarTipos(){
+  const c={}; S.raw.filter(r=>!r.semLeitura&&!r.invalido).forEach(r=>c[r.tipo]=(c[r.tipo]||new Set()).add(r.vei));
+  const tipos=Object.keys(c).sort();
+  if(S.tipo && !tipos.includes(S.tipo)) S.tipo='';
+  $('#fTipo').innerHTML='<option value="">Todos os tipos de veículo</option>'+tipos.map(t=>`<option value="${esc(t)}">Prefixo ${esc(t)} · ${c[t].size} veíc.</option>`).join('');
+  $('#fTipo').value=S.tipo;
+}
+// Aviso quando o filtro mistura tipos de veículo com perfis de pedal bem diferentes
+function avisoTipos(){
+  const box=$('#aviso');
+  if(S.tipo){ box.hidden=true; return; }
+  const g={}; S.raw.filter(r=>(!S.emp||String(r.emp)===S.emp) && !motivoFora(r)).forEach(r=>(g[r.tipo]=g[r.tipo]||[]).push(r.pedal));
+  const m=Object.entries(g).filter(([,v])=>v.length>=10).map(([t,v])=>({t,m:mean(v),n:v.length})).sort((a,b)=>b.m-a.m);
+  if(m.length<2 || m[0].m-m[m.length-1].m<8){ box.hidden=true; return; }
+  box.hidden=false;
+  box.innerHTML=`<b>Tipos de veículo misturados.</b> O % de pedal muda bastante com o tipo de veículo: `
+    + m.map(x=>`prefixo <b>${esc(x.t)}</b> ≈ ${f1(x.m)}%`).join(', ')
+    + `. Para comparar motoristas de forma justa, analise um tipo por vez: `
+    + m.map(x=>`<button class="btn sm" data-t="${esc(x.t)}">Só ${esc(x.t)}</button>`).join(' ');
+}
+function registrosFiltrados(){ return registrosEmpresa().filter(r=>!motivoFora(r)); }
+
+function agregar(recs){
+  const m=new Map();
+  for(const r of recs){
+    if(S.view==='mot' && !motOk(r)) continue;
+    const k = S.view==='mot' ? 'm'+r.mot : 'v'+r.vei;
+    let e=m.get(k);
+    if(!e){
+      e = S.view==='mot'
+        ? {k, nome:titulo(r.motNome)||('Cód. '+r.mot), curto:primeiroUltimo(titulo(r.motNome))||('Cód. '+r.mot), sub:r.mat?'Mat. '+r.mat:'Cód. '+r.mot, mat:r.mat, cod:r.mot}
+        : {k, nome:r.veiNum||('Cód. '+r.vei), curto:(r.veiNum||('Cód. '+r.vei))+(r.placa?' · '+r.placa:''), sub:r.placa||'', cod:r.vei};
+      e.emps=new Set(); e.recs=[]; e.dias=new Set(); e.outros=new Set();
+      m.set(k,e);
+    }
+    e.recs.push(r); e.dias.add(r.dia); e.emps.add(String(r.emp));
+    e.outros.add(S.view==='mot' ? veiRot(r) : motRot(r));
+  }
+  const ents=[];
+  for(const e of m.values()){
+    e.pedal=mean(e.recs.map(r=>r.pedal));
+    const rp=e.recs.map(r=>r.rpm).filter(v=>v!=null); e.rpm=mean(rp);
+    const vl=e.recs.map(r=>r.vel).filter(v=>v!=null); e.vel=mean(vl);
+    const km=e.recs.map(r=>r.km).filter(v=>v!=null); e.km=km.length?km.reduce((a,b)=>a+b,0):null;
+    e.pior=e.recs.reduce((a,b)=>b.pedal>a.pedal?b:a);
+    e.nDias=e.dias.size;
+    e.emp=[...e.emps].join(', ');
+    e.outrosTxt=[...e.outros].join(' | ');
+    ents.push(e);
+  }
+  return ents;
+}
+
+function classe(p){
+  const L=S.lim;
+  if(L.crit!=null && p>=L.crit) return 'crit';
+  if(L.warn!=null && p>=L.warn) return 'warn';
+  if(L.good!=null && p<=L.good) return 'good';
+  return 'ok';
+}
+
+function sugerir(rerender=true){
+  const ents=agregar(registrosFiltrados()).filter(e=>e.nDias>=S.minDias);
+  const v=ents.map(e=>e.pedal).sort((a,b)=>a-b);
+  if(v.length<4){ toast('Poucos registros para sugerir limites.'); return; }
+  S.lim={crit:half(pct(v,.9)), warn:half(pct(v,.75)), good:half(pct(v,.1))};
+  if(S.lim.warn>=S.lim.crit) S.lim.warn=S.lim.crit-0.5;
+  salvarLim(); aplicarLim();
+  if(rerender){ render(); toast('Limites ajustados pelos percentis da frota: P90, P75 e P10.'); }
+}
+// limites guardados por tipo de veículo ('' = todos os tipos)
+function limites(){ return store.get('limTipo')||{}; }
+function salvarLim(){ const L=limites(); L[S.tipo||'*']=S.lim; store.set('limTipo',L); }
+function carregarLim(){ const L=limites()[S.tipo||'*']; if(L && L.crit!=null){ S.lim={...L}; aplicarLim(); } else { sugerir(false); } }
+function aplicarLim(){ $('#lCrit').value=S.lim.crit; $('#lWarn').value=S.lim.warn; $('#lGood').value=S.lim.good; }
+
+/* =========================================================
+   Gráficos
+   ========================================================= */
+Chart.defaults.font.family='"Plus Jakarta Sans", system-ui, sans-serif';
+Chart.defaults.font.size=12;
+Chart.defaults.color='#4F5E68';
+Chart.defaults.plugins.tooltip.backgroundColor='#16232A';
+Chart.defaults.plugins.tooltip.padding=10;
+Chart.defaults.plugins.tooltip.cornerRadius=8;
+Chart.defaults.plugins.tooltip.titleFont={weight:'700'};
+
+// Linha vertical da média da frota
+const pMedia={ id:'media', afterDatasetsDraw(c,a,o){
+  if(o.valor==null) return;
+  const x=c.scales.x.getPixelForValue(o.valor), {top,bottom}=c.chartArea, g=c.ctx;
+  if(x<c.chartArea.left||x>c.chartArea.right) return;
+  g.save(); g.strokeStyle='#16232A'; g.lineWidth=1.25; g.setLineDash([4,4]);
+  g.beginPath(); g.moveTo(x,top-4); g.lineTo(x,bottom); g.stroke(); g.setLineDash([]);
+  g.fillStyle='#16232A'; g.font='600 11px "Plus Jakarta Sans", system-ui, sans-serif'; g.textAlign='center';
+  g.fillText('média da frota '+f1(o.valor)+'%', x, top-8); g.restore();
+}};
+// Valor ao fim da barra horizontal
+const pValor={ id:'valor', afterDatasetsDraw(c){
+  const g=c.ctx, ds=c.data.datasets[0]; if(!ds) return;
+  g.save(); g.font='600 12px "Plus Jakarta Sans", system-ui, sans-serif'; g.fillStyle='#16232A'; g.textBaseline='middle';
+  c.getDatasetMeta(0).data.forEach((b,i)=>{ g.fillText(f1(ds.data[i])+'%', b.x+6, b.y); });
+  g.restore();
+}};
+
+function destruir(id){ if(S.charts[id]){ S.charts[id].destroy(); delete S.charts[id]; } }
+
+function barras(id, lista, media){
+  destruir(id);
+  const max=Math.max(...S.ents.map(e=>e.pedal), media||0);
+  S.charts[id]=new Chart(document.getElementById(id),{
+    type:'bar',
+    data:{ labels:lista.map(e=>e.curto), datasets:[{ data:lista.map(e=>e.pedal), backgroundColor:lista.map(e=>COR[classe(e.pedal)]),
+      borderRadius:4, borderSkipped:'start', barThickness:16, maxBarThickness:18 }]},
+    options:{ indexAxis:'y', maintainAspectRatio:false, layout:{padding:{top:18,right:56}},
+      scales:{ x:{min:0, max:Math.ceil(max*1.04/5)*5, ticks:{stepSize:5, callback:v=>v+'%'}, grid:{color:'#EEF2F4'}, border:{display:false}},
+               y:{grid:{display:false}, border:{display:false}, ticks:{color:'#16232A', font:{weight:'600'}}} },
+      plugins:{ legend:{display:false}, media:{valor:media},
+        tooltip:{ callbacks:{ title:it=>lista[it[0].dataIndex].nome,
+          label:it=>{ const e=lista[it.dataIndex]; return [`% pedal: ${f1(e.pedal)}%  (${ROT[classe(e.pedal)]})`, `RPM médio: ${f0(e.rpm)}`, `Dias: ${e.nDias}  ·  ${e.sub}`]; } } } },
+      onClick:(ev,el)=>{ if(el.length) detalhe(lista[el[0].index]); },
+      onHover:(ev,el)=>{ ev.native.target.style.cursor=el.length?'pointer':'default'; }
+    }, plugins:[pMedia,pValor]
+  });
+}
+
+function graficos(media, recs){
+  const ord=[...S.ents].sort((a,b)=>b.pedal-a.pedal);
+  // até 10 de cada lado, sem repetir pessoas quando há menos de 20
+  const topN=Math.min(10, Math.ceil(ord.length/2));
+  const botN=Math.min(10, ord.length-topN);
+  const maior=ord.slice(0,topN);
+  const menor=botN?ord.slice(-botN).reverse():[];
+  const h=Math.max(160, Math.max(topN,botN)*30+50);
+  $('#wMaior').style.height=$('#wMenor').style.height=h+'px';
+  $('#sMaior').textContent=`Prioridade de tratativa · os ${topN} mais altos`;
+  $('#sMenor').textContent=`Referências de condução · os ${botN} mais baixos`;
+  barras('cMaior', maior, media);
+  barras('cMenor', menor, media);
+
+  // Faixas
+  destruir('cFaixa');
+  const cortes=[0,10,15,20,25,30,Infinity];
+  const nomes=['até 10%','10–15%','15–20%','20–25%','25–30%','30% ou mais'];
+  const cont=nomes.map((_,i)=>S.ents.filter(e=>e.pedal>=cortes[i] && e.pedal<cortes[i+1]).length);
+  $('#dSub').textContent=(S.view==='mot'?'Motoristas':'Veículos')+' por faixa de % de pedal médio';
+  S.charts.cFaixa=new Chart($('#cFaixa'),{ type:'bar',
+    data:{labels:nomes, datasets:[{data:cont, backgroundColor:'#00A19B', hoverBackgroundColor:'#00827D', borderRadius:4, borderSkipped:'start', maxBarThickness:46}]},
+    options:{ maintainAspectRatio:false, layout:{padding:{top:20}},
+      scales:{ y:{beginAtZero:true, ticks:{precision:0}, grid:{color:'#EEF2F4'}, border:{display:false}}, x:{grid:{display:false}, border:{display:false}} },
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:it=>`${it.raw} ${S.view==='mot'?'motorista(s)':'veículo(s)'}`}} } },
+    plugins:[{id:'lbl',afterDatasetsDraw(c){ const g=c.ctx; g.save(); g.font='600 12px "Plus Jakarta Sans", system-ui, sans-serif'; g.fillStyle='#16232A'; g.textAlign='center';
+      c.getDatasetMeta(0).data.forEach((b,i)=>{ if(cont[i]) g.fillText(cont[i], b.x, b.y-6); }); g.restore(); }}]
+  });
+
+  // Dispersão
+  destruir('cScatter');
+  const grupos=['crit','warn','ok','good'];
+  const comRpm=S.ents.filter(e=>e.rpm!=null);
+  S.charts.cScatter=new Chart($('#cScatter'),{ type:'scatter',
+    data:{ datasets:grupos.map(g=>({ label:ROT[g], data:comRpm.filter(e=>classe(e.pedal)===g).map(e=>({x:e.pedal,y:e.rpm,e})),
+      backgroundColor:COR[g], borderColor:'#fff', borderWidth:1.5, pointRadius:5.5, pointHoverRadius:8 })) },
+    options:{ maintainAspectRatio:false,
+      scales:{ x:{title:{display:true,text:'% de pedal médio'}, ticks:{callback:v=>v+'%'}, grid:{color:'#EEF2F4'}, border:{display:false}},
+               y:{title:{display:true,text:'RPM médio'}, grid:{color:'#EEF2F4'}, border:{display:false}} },
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{ title:it=>it[0].raw.e.nome, label:it=>[`% pedal: ${f1(it.raw.x)}%`, `RPM médio: ${f0(it.raw.y)}`, it.raw.e.sub] }} },
+      onClick:(ev,el)=>{ if(el.length){ const p=el[0]; detalhe(S.charts.cScatter.data.datasets[p.datasetIndex].data[p.index].e); } },
+      onHover:(ev,el)=>{ ev.native.target.style.cursor=el.length?'pointer':'default'; } }
+  });
+  $('#lgScatter').innerHTML=grupos.map(g=>`<span><i class="dot" style="background:${COR[g]}"></i>${ROT[g]}</span>`).join('');
+
+  // Evolução diária
+  destruir('cDia');
+  const dias=[...new Set(recs.map(r=>r.dia))].sort();
+  $('#cardDia').hidden = dias.length<2;
+  if(dias.length>=2){
+    const serie=dias.map(d=>mean(recs.filter(r=>r.dia===d).map(r=>r.pedal)));
+    const linha=(v,c,l)=>({label:l, data:dias.map(()=>v), borderColor:c, borderWidth:1.25, borderDash:[5,4], pointRadius:0, fill:false});
+    S.charts.cDia=new Chart($('#cDia'),{ type:'line',
+      data:{ labels:dias.map(dCurto), datasets:[
+        {label:'Média da frota', data:serie, borderColor:'#16232A', backgroundColor:'#16232A', borderWidth:2, pointRadius:3.5, pointHoverRadius:6, tension:.25},
+        linha(S.lim.crit, COR.crit, 'Limite crítico'), linha(S.lim.warn, COR.warn, 'Limite de atenção') ]},
+      options:{ maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+        scales:{ y:{ticks:{callback:v=>v+'%'}, grid:{color:'#EEF2F4'}, border:{display:false}}, x:{grid:{display:false}, border:{display:false}} },
+        plugins:{ legend:{position:'top', align:'end', labels:{boxWidth:18, boxHeight:2, usePointStyle:false}},
+          tooltip:{callbacks:{label:it=>`${it.dataset.label}: ${f1(it.raw)}%`}} } }
+    });
+  }
+}
+
+/* =========================================================
+   Render
+   ========================================================= */
+function render(){
+  const recs=registrosFiltrados();
+  const todos=agregar(recs).filter(e=>e.nDias>=S.minDias);
+  const media=mean(recs.map(r=>r.pedal));
+  todos.forEach(e=>{ e.cls=classe(e.pedal); e.delta=e.pedal-media; });
+  S.ents=todos; S.media=media;
+
+  // Cabeçalho do período
+  const dias=[...new Set(recs.map(r=>r.dia))].sort();
+  $('#pTitulo').textContent = dias.length===1 ? 'Dia '+dBR(dias[0]) : `${dBR(dias[0])} a ${dBR(dias[dias.length-1])}`;
+  $('#pSub').textContent = `${dias.length} dia(s) com dados · ${f0(recs.length)} registros válidos (motorista × veículo × dia) · ${S.meta.fonte||''}`
+    + (S.emp ? ' · Empresa '+S.emp : '') + (S.tipo ? ' · Prefixo '+S.tipo : '') + (S.meta.de ? ` · API com dados de ${dBR(S.meta.de)} a ${dBR(S.meta.ate)}` : '');
+
+  avisoTipos();
+  // KPIs
+  const ent = S.view==='mot' ? 'Motoristas' : 'Veículos';
+  const n=todos.length, c=k=>todos.filter(e=>e.cls===k).length;
+  const semMot=recs.filter(r=>!motOk(r)).length;
+  const rpmMed=mean(recs.map(r=>r.rpm).filter(v=>v!=null));
+  $('#kpis').innerHTML=[
+    {t:'Média da frota', v:f1(media)+'<small>%</small>', s:'% de pedal médio no período'},
+    {t:ent+' avaliados', v:f0(n), s:S.minDias>1?`com pelo menos ${S.minDias} dias`:'no período'},
+    {t:'Crítico', v:f0(c('crit')), s:`${n?f0(c('crit')/n*100):0}% · pedal ≥ ${f1(S.lim.crit)}%`, cor:COR.crit},
+    {t:'Atenção', v:f0(c('warn')), s:`${n?f0(c('warn')/n*100):0}% · pedal ≥ ${f1(S.lim.warn)}%`, cor:COR.warn},
+    {t:'Referência', v:f0(c('good')), s:`${n?f0(c('good')/n*100):0}% · pedal ≤ ${f1(S.lim.good)}%`, cor:COR.good},
+    {t:'RPM médio da frota', v:f0(rpmMed), s: semMot ? `${f0(semMot)} registros sem motorista identificado` : 'todos os registros com motorista'}
+  ].map(k=>`<div class="kpi${k.cor?' hl':''}" style="--c:${k.cor||'transparent'}"><div class="t">${k.t}</div><div class="v">${k.v}</div><div class="s">${k.s}</div></div>`).join('');
+
+  $('#tMaior').textContent = (S.view==='mot'?'Motoristas':'Veículos')+' com maior % de pedal';
+  $('#tMenor').textContent = (S.view==='mot'?'Motoristas':'Veículos')+' com menor % de pedal';
+  $('#tTab').textContent = 'Ranking de '+(S.view==='mot'?'motoristas':'veículos');
+
+  if(n) graficos(media, recs);
+  tabela();
+
+  $('#nota').innerHTML = `% de pedal = média diária da posição do pedal de acelerador informada pela telemetria (campo <i>media_acelerador</i>). `
+    + `O valor de cada ${S.view==='mot'?'motorista':'veículo'} é a média dos seus registros diários no período. Δ = diferença, em pontos percentuais, para a média da frota. `
+    + (()=>{ const c={semLeitura:0,invalido:0,baixaRodagem:0}; registrosEmpresa().forEach(r=>{const m=motivoFora(r); if(m) c[m]++;});
+        const tot=c.semLeitura+c.invalido+c.baixaRodagem+S.semPedal; if(!tot) return '';
+        const p=[]; if(c.semLeitura) p.push(`${f0(c.semLeitura)} sem leitura de pedal (pedal e RPM zerados)`);
+        if(c.baixaRodagem) p.push(`${f0(c.baixaRodagem)} com rodagem abaixo de ${f0(S.minKm)} km no dia`);
+        if(c.invalido) p.push(`${f0(c.invalido)} com leitura inválida (≥ 99%)`);
+        if(S.semPedal) p.push(`${f0(S.semPedal)} sem o campo de pedal`);
+        return `<b>Desconsiderados: ${f0(tot)} registro(s)</b> — ${p.join('; ')}. `; })()
+    + (S.view==='mot' && semMot ? `${f0(semMot)} registro(s) sem motorista identificado aparecem só na visão por veículo.` : '');
+}
+
+const COLS = () => [
+  {k:'pos', t:'#', n:true},
+  {k:'nome', t:S.view==='mot'?'Motorista':'Veículo'},
+  {k:'emp', t:'Empresa'},
+  {k:'outros', t:S.view==='mot'?'Veículos':'Motoristas'},
+  {k:'nDias', t:'Dias', n:true},
+  {k:'pedal', t:'% pedal', n:true},
+  {k:'delta', t:'Δ frota', n:true},
+  {k:'rpm', t:'RPM méd.', n:true},
+  {k:'vel', t:'Vel. méd.', n:true},
+  {k:'pior', t:'Pior dia', n:true},
+  {k:'cls', t:'Situação'}
+];
+
+function tabela(){
+  const q=S.q.trim().toLowerCase();
+  const rank=[...S.ents].sort((a,b)=>b.pedal-a.pedal); rank.forEach((e,i)=>e.pos=i+1);
+  let L=S.ents.filter(e=>(!S.cls||e.cls===S.cls) && (!q || (e.nome+' '+e.sub+' '+e.outrosTxt+' '+(e.mat||'')+' '+e.cod).toLowerCase().includes(q)));
+  const {k,dir}=S.sort;
+  const ordCls={crit:3,warn:2,ok:1,good:0};
+  L.sort((a,b)=>{
+    let x,y;
+    if(k==='nome'){ x=a.nome; y=b.nome; return dir*x.localeCompare(y,'pt-BR'); }
+    if(k==='cls'){ x=ordCls[a.cls]; y=ordCls[b.cls]; }
+    else if(k==='pior'){ x=a.pior.pedal; y=b.pior.pedal; }
+    else if(k==='outros'){ x=a.outros.size; y=b.outros.size; }
+    else if(k==='emp'){ return dir*String(a.emp).localeCompare(String(b.emp)); }
+    else { x=a[k]; y=b[k]; }
+    if(x==null) return 1; if(y==null) return -1;
+    return dir*(x-y) || (b.pedal-a.pedal);
+  });
+  S.lista=L;
+
+  // chips por situação
+  const cnt=g=>S.ents.filter(e=>e.cls===g).length;
+  $('#chips').innerHTML=`<button class="chip${!S.cls?' on':''}" data-c="">Todos · ${S.ents.length}</button>`+
+    ['crit','warn','ok','good'].map(g=>`<button class="chip${S.cls===g?' on':''}" data-c="${g}"><i class="dot" style="background:${COR[g]}"></i>${ROT[g]} · ${cnt(g)}</button>`).join('');
+
+  $('#thead').innerHTML='<tr>'+COLS().map(c=>`<th class="${c.n?'n':''}" data-k="${c.k}">${c.t}${S.sort.k===c.k?`<span class="arr">${S.sort.dir<0?'▼':'▲'}</span>`:''}</th>`).join('')+'</tr>';
+  const max=Math.max(...S.ents.map(e=>e.pedal),1);
+  $('#tbody').innerHTML = L.length ? L.map((e,i)=>{
+    const outros=[...e.outros];
+    const outrosTxt = outros.length>2 ? esc(outros.slice(0,2).join(', '))+` <span class="sub">+${outros.length-2}</span>` : esc(outros.join(', '));
+    return `<tr data-i="${i}">
+      <td class="n sub">${e.pos}</td>
+      <td><div class="nm">${esc(e.nome)}</div><div class="sub">${esc(e.sub)}</div></td>
+      <td>${esc(e.emp)}</td>
+      <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${outrosTxt}</td>
+      <td class="n">${e.nDias}</td>
+      <td class="n"><div class="pedal-cell"><div class="minibar"><i style="width:${e.pedal/max*100}%;background:${COR[e.cls]}"></i></div><b>${f1(e.pedal)}%</b></div></td>
+      <td class="n"><span class="delta ${e.delta>0.05?'up':e.delta<-0.05?'dn':''}">${e.delta>0?'+':''}${f1(e.delta)} p.p.</span></td>
+      <td class="n">${f0(e.rpm)}</td>
+      <td class="n">${e.vel==null?'—':f0(e.vel)+' km/h'}</td>
+      <td class="n">${f1(e.pior.pedal)}% <span class="sub">${dCurto(e.pior.dia)}</span></td>
+      <td><span class="pill ${e.cls}">${ICO[e.cls]} ${ROT[e.cls]}</span></td></tr>`; }).join('')
+    : `<tr><td colspan="11" style="text-align:center;padding:30px;color:var(--ink3)">Nenhum resultado para os filtros escolhidos.</td></tr>`;
+}
+
+/* =========================================================
+   Detalhe e resumo de tratativa
+   ========================================================= */
+function detalhe(e){
+  S.det=e;
+  const mot=S.view==='mot';
+  $('#dNome').textContent=e.nome;
+  $('#dSub2').innerHTML=`${esc(e.sub)} · Empresa ${esc(e.emp)} · <span class="pill ${e.cls}">${ICO[e.cls]} ${ROT[e.cls]}</span>`;
+  const pos=[...S.ents].sort((a,b)=>b.pedal-a.pedal).indexOf(e)+1;
+  $('#dKpi').innerHTML=[
+    ['% pedal médio', f1(e.pedal)+'%'], ['Δ média da frota', (e.delta>0?'+':'')+f1(e.delta)+' p.p.'],
+    ['RPM médio', f0(e.rpm)], ['Posição no ranking', `${pos}º de ${S.ents.length}`]
+  ].map(([t,v])=>`<div><div class="t">${t}</div><div class="v">${v}</div></div>`).join('');
+
+  const dias=[...e.dias].sort();
+  const per = dias.length===1 ? 'no dia '+dBR(dias[0]) : `de ${dBR(dias[0])} a ${dBR(dias[dias.length-1])} (${dias.length} dias com registro)`;
+  const quem = mot ? `Motorista ${e.nome}${e.mat?' (matrícula '+e.mat+')':''}` : `Veículo ${e.nome}${e.sub?' (placa '+e.sub+')':''}`;
+  const rel = e.delta>=0 ? `${f1(e.delta)} p.p. acima` : `${f1(-e.delta)} p.p. abaixo`;
+  const outros=[...e.outros];
+  const txt = `${quem} — % médio de pedal de acelerador de ${f1(e.pedal)}% ${per}, ${rel} da média da frota (${f1(S.media)}%). `
+    + `RPM médio de ${f0(e.rpm)}. Pior registro: ${f1(e.pior.pedal)}% em ${dBR(e.pior.dia)}${mot?' no veículo '+veiRot(e.pior):' com '+motRot(e.pior)}. `
+    + `${mot?'Veículo(s) utilizado(s)':'Motorista(s)'}: ${outros.join(', ')}. `
+    + `Situação: ${ROT[e.cls]} (limites: atenção ≥ ${f1(S.lim.warn)}%, crítico ≥ ${f1(S.lim.crit)}%).`;
+  $('#dResumo').textContent=txt;
+
+  $('#dHead').innerHTML=`<tr><th>Dia</th><th>${mot?'Veículo':'Motorista'}</th><th class="n">% pedal</th><th class="n">RPM</th><th class="n">Vel. méd.</th><th class="n">Km</th></tr>`;
+  const rs=[...e.recs].sort((a,b)=>a.dia.localeCompare(b.dia));
+  $('#dBody').innerHTML=rs.map(r=>`<tr style="cursor:default"><td>${dBR(r.dia)}</td><td>${esc(mot?veiRot(r):motRot(r))}</td>
+    <td class="n"><b style="color:${classe(r.pedal)==='crit'?'#B4001F':'inherit'}">${f1(r.pedal)}%</b></td><td class="n">${f0(r.rpm)}</td>
+    <td class="n">${r.vel==null?'—':f0(r.vel)}</td><td class="n">${r.km==null?'—':f0(r.km)}</td></tr>`).join('');
+
+  // mini gráfico por dia (só com 2+ dias)
+  destruir('cDetDia');
+  $('#wDetDia').hidden = dias.length<2;
+  if(dias.length>=2){
+    const serie=dias.map(d=>mean(e.recs.filter(r=>r.dia===d).map(r=>r.pedal)));
+    const frota=dias.map(d=>mean(registrosFiltrados().filter(r=>r.dia===d).map(r=>r.pedal)));
+    S.charts.cDetDia=new Chart($('#cDetDia'),{ type:'line',
+      data:{labels:dias.map(dCurto), datasets:[
+        {label:e.curto, data:serie, borderColor:'#00A19B', backgroundColor:'#00A19B', borderWidth:2, pointRadius:3.5, tension:.25},
+        {label:'Média da frota', data:frota, borderColor:'#87939C', borderWidth:1.5, borderDash:[5,4], pointRadius:0, tension:.25}]},
+      options:{maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+        scales:{y:{ticks:{callback:v=>v+'%'},grid:{color:'#EEF2F4'},border:{display:false}},x:{grid:{display:false},border:{display:false}}},
+        plugins:{legend:{position:'top',align:'end',labels:{boxWidth:18,boxHeight:2}}, tooltip:{callbacks:{label:it=>`${it.dataset.label}: ${f1(it.raw)}%`}}}}
+    });
+  }
+  abrir('mDet');
+}
+$('#bCopiar').onclick=()=>{ const t=$('#dResumo').textContent;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Resumo copiado.'),()=>{
+    const r=document.createRange(); r.selectNodeContents($('#dResumo')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selecionado — use Ctrl+C para copiar.'); }); };
+
+/* =========================================================
+   Exportação
+   ========================================================= */
+function linhasExport(lista){
+  const mot=S.view==='mot';
+  return lista.map(e=>({
+    'Posição':e.pos,
+    [mot?'Motorista':'Veículo']:e.nome,
+    [mot?'Matrícula':'Placa']: mot ? (e.mat||'') : (e.sub||''),
+    'Código':e.cod, 'Empresa':e.emp,
+    [mot?'Veículos utilizados':'Motoristas']:e.outrosTxt,
+    'Dias':e.nDias,
+    '% pedal médio':+e.pedal.toFixed(2),
+    'Δ média frota (p.p.)':+e.delta.toFixed(2),
+    'RPM médio':e.rpm==null?'':Math.round(e.rpm),
+    'Vel. média (km/h)':e.vel==null?'':Math.round(e.vel),
+    'Pior dia (%)':+e.pior.pedal.toFixed(2), 'Data pior dia':dBR(e.pior.dia),
+    'Situação':ROT[e.cls]
+  }));
+}
+function exportar(lista, nome){
+  if(typeof XLSX==='undefined'){ toast('Biblioteca de Excel não carregou (sem internet?).'); return; }
+  const rows=linhasExport(lista);
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws['!cols']=Object.keys(rows[0]||{}).map(k=>({wch:Math.max(10,Math.min(42,k.length+4))}));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, S.view==='mot'?'Motoristas':'Veículos');
+  const info=[['Painel','Pedal de Acelerador — Univale'],['Período',$('#pTitulo').textContent],['Empresa',S.emp||'Todas'],['Tipo de veículo (prefixo)',S.tipo||'Todos'],
+    ['Média da frota (%)',+S.media.toFixed(2)],['Limite crítico (%)',S.lim.crit],['Limite atenção (%)',S.lim.warn],['Limite referência (%)',S.lim.good],
+    ['Gerado em',new Date().toLocaleString('pt-BR')]];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(info), 'Parâmetros');
+  XLSX.writeFile(wb, nome);
+}
+const sufixo=()=>{ const d=[...new Set(registrosFiltrados().map(r=>r.dia))].sort(); return d.length?(d[0]+(d.length>1?'_a_'+d[d.length-1]:'')):'periodo'; };
+$('#bXls').onclick=()=>exportar([...S.lista], `Ranking_pedal_${S.view==='mot'?'motoristas':'veiculos'}_${sufixo()}.xlsx`);
+$('#bTrat').onclick=()=>{
+  const l=S.ents.filter(e=>e.cls==='crit'||e.cls==='warn').sort((a,b)=>b.pedal-a.pedal);
+  if(!l.length){ toast('Nenhum item em Crítico ou Atenção.'); return; }
+  exportar(l, `Tratativa_pedal_${S.view==='mot'?'motoristas':'veiculos'}_${sufixo()}.xlsx`);
+};
+
+/* =========================================================
+   Eventos
+   ========================================================= */
+$('#segView').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  S.view=b.dataset.v; document.querySelectorAll('#segView button').forEach(x=>x.classList.toggle('on',x===b)); S.cls=''; render(); });
+$('#fEmp').onchange=e=>{ S.emp=e.target.value; render(); };
+$('#fTipo').onchange=e=>{ S.tipo=e.target.value; carregarLim(); render(); };
+$('#aviso').addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(!b) return; S.tipo=b.dataset.t; $('#fTipo').value=S.tipo; carregarLim(); render(); });
+$('#fQ').oninput=e=>{ S.q=e.target.value; tabela(); };
+$('#fMin').onchange=e=>{ S.minDias=Math.max(1,parseInt(e.target.value)||1); render(); };
+$('#fKm').onchange=e=>{ S.minKm=Math.max(0,num(e.target.value)||0); store.set('minKm',S.minKm); render(); };
+['crit','warn','good'].forEach(k=>{ $('#l'+k[0].toUpperCase()+k.slice(1)).onchange=e=>{ const v=num(e.target.value); if(v==null) return; S.lim[k]=v; salvarLim(); render(); }; });
+$('#bSug').onclick=()=>sugerir(true);
+$('#chips').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; S.cls=b.dataset.c; tabela(); });
+$('#thead').addEventListener('click',e=>{ const th=e.target.closest('th'); if(!th) return; const k=th.dataset.k==='pos'?'pedal':th.dataset.k;
+  S.sort = S.sort.k===k ? {k, dir:-S.sort.dir} : {k, dir:(k==='nome'||k==='emp')?1:-1}; tabela(); });
+$('#tbody').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-i]'); if(tr) detalhe(S.lista[+tr.dataset.i]); });
+$('#bBuscar').onclick=buscar;
+$('#bArquivo').onclick=()=>$('#file').click();
+function abrirCfg(){ const c=store.get('cfg')||{}; $('#cUrl').value=c.url||''; $('#cTok').value=c.token||''; abrir('mCfg'); }
+$('#bCfg').onclick=abrirCfg;
+$('#bSalvarCfg').onclick=()=>{ const url=$('#cUrl').value.trim();
+  if(url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){ toast('A URL deve ser a do App da Web do Apps Script (termina em /exec).'); return; }
+  store.set('cfg',{url, token:$('#cTok').value.trim()}); fechar('mCfg'); toast('Conexão salva.'); };
+
+// períodos rápidos (padrão: últimos 30 dias até ontem)
+const isoLocal=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function periodo(p){
+  const hoje=new Date(); hoje.setHours(12,0,0,0);
+  const ontem=new Date(hoje); ontem.setDate(ontem.getDate()-1);
+  let a=new Date(ontem), b=new Date(ontem);
+  if(p==='7') a.setDate(b.getDate()-6);
+  else if(p==='30') a.setDate(b.getDate()-29);
+  else if(p==='mes'){ a=new Date(hoje.getFullYear(),hoje.getMonth(),1,12); if(hoje.getDate()===1) a=new Date(ontem.getFullYear(),ontem.getMonth(),1,12); }
+  else if(p==='mesant'){ a=new Date(hoje.getFullYear(),hoje.getMonth()-1,1,12); b=new Date(hoje.getFullYear(),hoje.getMonth(),0,12); }
+  $('#ini').value=isoLocal(a); $('#fim').value=isoLocal(b);
+  document.querySelectorAll('#quick button').forEach(x=>x.classList.toggle('on',x.dataset.p===p));
+}
+$('#quick').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; periodo(b.dataset.p); buscar(); });
+['#ini','#fim'].forEach(s=>$(s).addEventListener('change',()=>document.querySelectorAll('#quick button').forEach(x=>x.classList.remove('on'))));
+periodo('30');
+(function(){ const k=store.get('minKm'); if(k!=null){ S.minKm=k; } $('#fKm').value=S.minKm; })();
+</script>
+</body>
+</html>
