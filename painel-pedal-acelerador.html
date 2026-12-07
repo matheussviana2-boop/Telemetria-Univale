@@ -97,7 +97,7 @@ td .sub{color:var(--ink3);font-size:12px}
 .mhead h2{font-size:22px}
 .mhead .sub{color:var(--ink2);font-size:13px;margin-top:3px}
 .x{border:0;background:transparent;font-size:24px;cursor:pointer;color:var(--ink3);line-height:1}
-.mk{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.mk{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
 .mk div{background:var(--soft);border-radius:10px;padding:10px 12px}
 .mk .t{font-size:11.5px;color:var(--ink2);font-weight:600}
 .mk .v{font-family:"Bricolage Grotesque";font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -222,15 +222,20 @@ function extrair(j){
 // Converte e já descarta o que não serve para a análise:
 // dias sem leitura (pedal zerado), leituras impossíveis (≥ 99%) e dias com rodagem muito baixa.
 function normalizar(arr){
-  const out=[];
+  const out=[], trechos=[];
   for(const r of arr){
     const tipo=tipoDe(r.veiculo_numero);
     if(TIPOS_FORA.includes(tipo)) continue;
-    const pedal=num(r.media_acelerador);
-    if(pedal==null || pedal<=0 || pedal>=99) continue;
     const hi=num(r.hodometro_inicio), hf=num(r.hodometro_fim);
     let km=(hi!=null && hf!=null && hf>=hi) ? hf-hi : null;
-    if(km!=null && km>3000) km=null;
+    if(km!=null && km>3000) km=null;          // salto de hodômetro (leitura errada)
+    const dia=String(r.dia||'').slice(0,10), vei=r.veiculo ?? r.veiculo_codigo ?? null, mot=r.motorista ?? null;
+    // trecho rodado (vale para o km, mesmo quando o dia não tem leitura de pedal)
+    if(km!=null) trechos.push({dia, tipo, vei, mot, hi, hf, km});
+    // pedal só de trechos com motorista identificado (as linhas sem motorista vêm com pedal quase zerado)
+    if(mot==null || mot===0 || mot==='0') continue;
+    const pedal=num(r.media_acelerador);
+    if(pedal==null || pedal<=0 || pedal>=99) continue;
     if(km!=null && km<MIN_KM_DIA) continue;
     out.push({
       dia:String(r.dia||'').slice(0,10), tipo,
@@ -239,7 +244,24 @@ function normalizar(arr){
       pedal, km
     });
   }
-  return out;
+  return {dados:out, trechos};
+}
+
+// Km no período.
+// Motorista: soma dos trechos dele (hodômetro fim − início de cada registro).
+// Veículo: por dia, maior hodômetro final − menor inicial (não soma motoristas, que se sobrepõem).
+function calcularKm(ents){
+  const ini=$('#ini').value, fim=$('#fim').value;
+  const T=S.trechos.filter(t=>t.tipo===S.tipo && (!ini||t.dia>=ini) && (!fim||t.dia<=fim));
+  const tot=new Map();
+  if(S.view==='mot'){
+    T.forEach(t=>{ if(!motOk(t)) return; const k='m'+t.mot; tot.set(k,(tot.get(k)||0)+t.km); });
+  } else {
+    const dia=new Map();
+    T.forEach(t=>{ const k=t.vei+'|'+t.dia; const d=dia.get(k)||{vei:t.vei,mi:Infinity,ma:-Infinity}; d.mi=Math.min(d.mi,t.hi); d.ma=Math.max(d.ma,t.hf); dia.set(k,d); });
+    dia.forEach(d=>{ const km=d.ma-d.mi; if(km>=0 && km<=3000){ const k='v'+d.vei; tot.set(k,(tot.get(k)||0)+km); } });
+  }
+  ents.forEach(e=>{ e.km=tot.has(e.k)?tot.get(e.k):null; });
 }
 const motOk=r=>r.mot!=null && r.mot!==0 && r.mot!=='0';
 const veiRot=r=>(r.veiNum||('Cód. '+r.vei))+(r.placa?' · '+r.placa:'');
@@ -247,9 +269,9 @@ const motRot=r=>motOk(r)?(titulo(r.motNome)||('Cód. '+r.mot)):'Sem motorista id
 
 function prepararTudo(arr){
   if(!Array.isArray(arr)) throw new Error('formato inesperado');
-  const dados=normalizar(arr);
+  const {dados,trechos}=normalizar(arr);
   if(!dados.length) throw new Error('a API não devolveu registros');
-  S.all=dados;
+  S.all=dados; S.trechos=trechos;
   const dias=[...new Set(dados.map(r=>r.dia))].sort();
   S.de=dias[0]; S.ate=dias[dias.length-1];
   ['#ini','#fim'].forEach(x=>{ $(x).min=S.de; $(x).max=S.ate; });
@@ -309,13 +331,12 @@ function agregar(recs){
       e=S.view==='mot'
         ? {nome:titulo(r.motNome)||('Cód. '+r.mot), curto:curto(titulo(r.motNome))||('Cód. '+r.mot), sub:r.mat?'Mat. '+r.mat:'Cód. '+r.mot, mat:r.mat, cod:r.mot}
         : {nome:r.veiNum||('Cód. '+r.vei), curto:r.veiNum||('Cód. '+r.vei), sub:r.placa, placa:r.placa, cod:r.vei};
-      e.recs=[]; e.dias=new Set(); e.outros=new Set(); m.set(k,e);
+      e.k=k; e.recs=[]; e.dias=new Set(); e.outros=new Set(); m.set(k,e);
     }
     e.recs.push(r); e.dias.add(r.dia); e.outros.add(S.view==='mot'?veiRot(r):motRot(r));
   }
   return [...m.values()].map(e=>{
     e.pedal=mean(e.recs.map(r=>r.pedal)); e.nDias=e.dias.size; e.outrosTxt=[...e.outros].join(' | ');
-    const km=e.recs.map(r=>r.km).filter(v=>v!=null); e.km=km.length?km.reduce((a,b)=>a+b,0):null;
     return e;
   });
 }
@@ -354,7 +375,7 @@ function barras(id, lista, media, maxX){
       scales:{ x:{min:0, max:maxX, ticks:{stepSize:5, callback:v=>v+'%'}, grid:{color:'#EEF2F4'}, border:{display:false}},
                y:{grid:{display:false}, border:{display:false}, ticks:{color:'#16232A', font:{weight:'600'}}} },
       plugins:{ legend:{display:false}, media:{valor:media},
-        tooltip:{callbacks:{ title:it=>lista[it[0].dataIndex].nome, label:it=>{ const e=lista[it.dataIndex]; return `${f1(e.pedal)}% · ${e.delta>0?'+':''}${f1(e.delta)} p.p. da média · ${e.nDias} dia(s)`; } }} },
+        tooltip:{callbacks:{ title:it=>lista[it[0].dataIndex].nome, label:it=>{ const e=lista[it.dataIndex]; return `${f1(e.pedal)}% · ${e.delta>0?'+':''}${f1(e.delta)} p.p. da média · ${e.nDias} dia(s)${e.km!=null?' · '+f0(e.km)+' km':''}`; } }} },
       onClick:(ev,el)=>{ if(el.length) detalhe(lista[el[0].index]); },
       onHover:(ev,el)=>{ ev.native.target.style.cursor=el.length?'pointer':'default'; }
     }, plugins:[pMedia,pValor]
@@ -389,6 +410,7 @@ function aplicar(){
   const media=mean(recs.map(r=>r.pedal));
   const ents=agregar(recs).filter(e=>e.nDias>=minDias);
   ents.forEach(e=>{ e.delta=e.pedal-media; e.cls=e.pedal>media?'acima':'abaixo'; });
+  calcularKm(ents);
   [...ents].sort((a,b)=>b.pedal-a.pedal).forEach((e,i)=>e.pos=i+1);
   S.ents=ents; S.media=media; S.dias=dias;
 
@@ -427,6 +449,7 @@ const COLS=()=>[
   {k:'nome', t:S.view==='mot'?'Motorista':'Veículo'},
   {k:'outros', t:S.view==='mot'?'Veículos':'Motoristas'},
   {k:'nDias', t:'Dias', n:true},
+  {k:'km', t:'Km no período', n:true, title:'Pelo hodômetro (disponível a partir de 01/10/2026)'},
   {k:'pedal', t:'% pedal', n:true},
   {k:'delta', t:'Diferença da média', n:true},
   {k:'cls', t:''}
@@ -438,6 +461,7 @@ function tabela(){
   L.sort((a,b)=>{
     if(k==='nome') return dir*a.nome.localeCompare(b.nome,'pt-BR');
     const x=k==='outros'?a.outros.size:k==='cls'?a.pedal:a[k], y=k==='outros'?b.outros.size:k==='cls'?b.pedal:b[k];
+    if(x==null&&y==null) return b.pedal-a.pedal; if(x==null) return 1; if(y==null) return -1;
     return dir*(x-y) || (b.pedal-a.pedal);
   });
   S.lista=L;
@@ -445,7 +469,7 @@ function tabela(){
   $('#chips').innerHTML=`<button class="chip${!S.cls?' on':''}" data-c="">Todos · ${S.ents.length}</button>`
     +`<button class="chip${S.cls==='acima'?' on':''}" data-c="acima"><i class="dot" style="background:${COR.acima}"></i>Acima · ${nA}</button>`
     +`<button class="chip${S.cls==='abaixo'?' on':''}" data-c="abaixo"><i class="dot" style="background:${COR.abaixo}"></i>Abaixo · ${S.ents.length-nA}</button>`;
-  $('#thead').innerHTML='<tr>'+COLS().map(c=>`<th class="${c.n?'n':''}" data-k="${c.k}">${c.t}${S.sort.k===c.k?`<span class="arr">${S.sort.dir<0?'▼':'▲'}</span>`:''}</th>`).join('')+'</tr>';
+  $('#thead').innerHTML='<tr>'+COLS().map(c=>`<th class="${c.n?'n':''}" data-k="${c.k}"${c.title?` title="${c.title}"`:''}>${c.t}${S.sort.k===c.k?`<span class="arr">${S.sort.dir<0?'▼':'▲'}</span>`:''}</th>`).join('')+'</tr>';
   const max=Math.max(...S.ents.map(e=>e.pedal),1);
   $('#tbody').innerHTML=L.length?L.map((e,i)=>{
     const o=[...e.outros], oTxt=o.length>2?esc(o.slice(0,2).join(', '))+` <span class="sub">+${o.length-2}</span>`:esc(o.join(', '));
@@ -454,10 +478,11 @@ function tabela(){
       <td><div class="nm">${esc(e.nome)}</div>${e.sub?`<div class="sub">${esc(e.sub)}</div>`:''}</td>
       <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis">${oTxt}</td>
       <td class="n">${e.nDias}</td>
+      <td class="n">${e.km==null?'—':f0(e.km)+' km'}</td>
       <td class="n"><div class="pedal-cell"><div class="minibar"><i style="width:${e.pedal/max*100}%;background:${COR[e.cls]}"></i></div><b>${f1(e.pedal)}%</b></div></td>
       <td class="n"><span class="${e.cls==='acima'?'up':'dn'}">${e.delta>0?'+':''}${f1(e.delta)} p.p.</span></td>
       <td><span class="pill ${e.cls}">${e.cls==='acima'?'▲':'▼'} ${ROT[e.cls]}</span></td></tr>`;
-  }).join(''):`<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--ink3)">Nenhum resultado.</td></tr>`;
+  }).join(''):`<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--ink3)">Nenhum resultado.</td></tr>`;
 }
 
 /* ---------- Detalhe ---------- */
@@ -465,14 +490,14 @@ function detalhe(e){
   const mot=S.view==='mot';
   $('#dNome').textContent=e.nome;
   $('#dSub').innerHTML=`${e.sub?esc(e.sub)+' · ':''}${esc(nomeTipo(S.tipo))} · <span class="pill ${e.cls}">${e.cls==='acima'?'▲':'▼'} ${ROT[e.cls]}</span>`;
-  $('#dKpi').innerHTML=[['% de pedal',f1(e.pedal)+'%'],['Diferença da média',(e.delta>0?'+':'')+f1(e.delta)+' p.p.'],['Dias',e.nDias],['Posição',`${e.pos}º de ${S.ents.length}`]]
+  $('#dKpi').innerHTML=[['% de pedal',f1(e.pedal)+'%'],['Diferença da média',(e.delta>0?'+':'')+f1(e.delta)+' p.p.'],['Km no período',e.km==null?'—':f0(e.km)],['Dias',e.nDias],['Posição',`${e.pos}º de ${S.ents.length}`]]
     .map(([t,v])=>`<div><div class="t">${t}</div><div class="v">${v}</div></div>`).join('');
   const dias=[...e.dias].sort();
   const per=dias.length===1?`em ${dBR(dias[0])}`:`de ${dBR(dias[0])} a ${dBR(dias[dias.length-1])} (${dias.length} dias)`;
   const quem=mot?`${e.nome}${e.mat?' (mat. '+e.mat+')':''}`:`Veículo ${e.nome}${e.placa?' ('+e.placa+')':''}`;
-  $('#dResumo').textContent=`${quem}: ${f1(e.pedal)}% de pedal ${per}, ${f1(Math.abs(e.delta))} p.p. ${e.delta>0?'acima':'abaixo'} da média (${f1(S.media)}%) dos ${mot?'motoristas':'veículos'} de ${nomeTipo(S.tipo).toLowerCase()}.`;
+  $('#dResumo').textContent=`${quem}: ${f1(e.pedal)}% de pedal ${per}${e.km!=null?', '+f0(e.km)+' km rodados':''}, ${f1(Math.abs(e.delta))} p.p. ${e.delta>0?'acima':'abaixo'} da média (${f1(S.media)}%) dos ${mot?'motoristas':'veículos'} de ${nomeTipo(S.tipo).toLowerCase()}.`;
 
-  $('#dHead').innerHTML=`<tr><th>Dia</th><th>${mot?'Veículo':'Motorista'}</th><th class="n">% pedal</th><th class="n">Km</th></tr>`;
+  $('#dHead').innerHTML=`<tr><th>Dia</th><th>${mot?'Veículo':'Motorista'}</th><th class="n">% pedal</th><th class="n">${mot?'Km do trecho':'Km do motorista'}</th></tr>`;
   $('#dBody').innerHTML=[...e.recs].sort((a,b)=>a.dia.localeCompare(b.dia)).map(r=>`<tr style="cursor:default"><td>${dBR(r.dia)}</td><td>${esc(mot?veiRot(r):motRot(r))}</td>
     <td class="n"><b class="${r.pedal>S.media?'up':'dn'}">${f1(r.pedal)}%</b></td><td class="n">${r.km==null?'—':f0(r.km)}</td></tr>`).join('');
 
@@ -494,7 +519,7 @@ $('#bXls').onclick=()=>{
   const mot=S.view==='mot';
   const rows=S.lista.map(e=>({
     'Posição':e.pos, [mot?'Motorista':'Veículo']:e.nome, [mot?'Matrícula':'Placa']:mot?(e.mat||''):(e.placa||''),
-    [mot?'Veículos':'Motoristas']:e.outrosTxt, 'Dias':e.nDias, '% pedal':+e.pedal.toFixed(2),
+    [mot?'Veículos':'Motoristas']:e.outrosTxt, 'Dias':e.nDias, 'Km no período':e.km==null?'':Math.round(e.km), '% pedal':+e.pedal.toFixed(2),
     'Diferença da média (p.p.)':+e.delta.toFixed(2), 'Situação':ROT[e.cls]
   }));
   const ws=XLSX.utils.json_to_sheet(rows);
