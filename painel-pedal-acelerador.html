@@ -32,8 +32,10 @@ h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;margin:0;letter-spacing:-.
 .fetch{margin-left:auto;display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
 .fld{display:flex;flex-direction:column;gap:3px}
 .fld label{font-size:11px;color:#9FB0BA;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.top select.dk{background:#22323A;border:1px solid #33454E;color:#fff;border-radius:8px;padding:7px 10px;min-width:150px}
 .top input[type=date]{background:#22323A;border:1px solid #33454E;color:#fff;border-radius:8px;padding:7px 10px;color-scheme:dark}
 .quick{display:flex;gap:4px}
+.upd{font-size:11.5px;color:#9FB0BA;align-self:flex-end;padding-bottom:9px;text-align:right;line-height:1.35}
 .quick button{background:#22323A;border:1px solid #33454E;color:#C9D6DC;border-radius:8px;padding:7px 10px;cursor:pointer;font-weight:600;font-size:12.5px}
 .quick button:hover{border-color:#6E828C}
 .quick button.on{background:#fff;color:var(--ink);border-color:#fff}
@@ -159,12 +161,14 @@ td .sub{color:var(--ink3);font-size:12px}
       </div>
     </div>
     <div class="fetch">
+      <div class="upd" id="upd"></div>
       <div class="fld"><label>Período</label><div class="quick" id="quick">
-        <button data-p="ontem">Ontem</button><button data-p="7">7 dias</button><button data-p="30" class="on">30 dias</button><button data-p="mes">Mês atual</button><button data-p="mesant">Mês anterior</button></div></div>
+        <button data-p="dia">Último dia</button><button data-p="7">7 dias</button><button data-p="30" class="on">30 dias</button><button data-p="tudo">Tudo</button></div></div>
+      <div class="fld"><label for="fMes">Mês</label><select id="fMes" class="dk"><option value="">—</option></select></div>
       <div class="fld"><label for="ini">Início</label><input type="date" id="ini"></div>
       <div class="fld"><label for="fim">Fim</label><input type="date" id="fim"></div>
-      <button class="btn pri" id="bBuscar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
+      <button class="btn pri" id="bBuscar" title="Busca de novo os dados na TransitWay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>Atualizar</button>
       <button class="btn ghost" id="bArquivo" title="Abrir um JSON salvo da API (ex.: Save Response no Postman)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Abrir JSON</button>
       <button class="btn ghost icon" id="bCfg" title="Configurar conexão">
@@ -196,10 +200,10 @@ td .sub{color:var(--ink3);font-size:12px}
 
 <main>
   <section id="empty" class="empty">
-    <h2>Nenhum dado carregado</h2>
-    <div>Escolha o período e clique em <b>Buscar</b> para consultar a API da TransitWay,<br>ou abra o JSON salvo da consulta <code>acelerador_dia</code>.</div>
+    <h2 id="emptyT">Carregando dados…</h2>
+    <div id="emptyD">O painel busca os dados da TransitWay automaticamente ao abrir.</div>
     <div class="acts">
-      <button class="btn pri" onclick="buscar()">Buscar período</button>
+      <button class="btn pri" onclick="buscar()">Tentar de novo</button>
       <button class="btn" onclick="document.getElementById('file').click()">Abrir JSON</button>
     </div>
   </section>
@@ -269,8 +273,9 @@ td .sub{color:var(--ink3);font-size:12px}
   <div class="form">
     <label for="cUrl">URL do App da Web (Apps Script)</label>
     <input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec">
-    <label for="cTok">Token de acesso</label>
-    <input id="cTok" placeholder="mesmo valor de TOKEN no script">
+    <div class="hint">Já vem preenchida com a URL padrão do painel. Só troque se publicar outro script.</div>
+    <label for="cTok">Token de acesso (opcional)</label>
+    <input id="cTok" placeholder="só se você criou TOKEN no script">
     <div class="hint">Os dados ficam salvos só neste navegador.</div>
   </div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
@@ -324,7 +329,6 @@ function normalizar(arr){
   const out=[];
   for(const r of arr){
     const pedal=num(r.media_acelerador);
-    if(pedal==null){ semPedal++; continue; }
     const hi=num(r.hodometro_inicio), hf=num(r.hodometro_fim);
     let km = (hi!=null && hf!=null && hf>=hi) ? hf-hi : null;
     if(km!=null && km>3000) km=null; // leitura inconsistente
@@ -335,7 +339,7 @@ function normalizar(arr){
       mot, motNome:String(r.motorista_nome||r.motorista_nome_bs||'').trim(), mat:String(r.motorista_matricula_bs||'').trim(),
       pedal, rpm:num(r.media_rpm), vel:num(r.media_velocidade), km,
       // qualidade do dado
-      semLeitura: pedal===0,               // telemetria não registrou pedal no dia (vem 0 / RPM 0)
+      semLeitura: pedal==null || pedal===0,               // telemetria não registrou pedal no dia (vem 0 / RPM 0)
       invalido: pedal<0 || pedal>=99,      // média diária impossível de ocorrer em operação
       tipo: ((String(r.veiculo_numero||'').match(/^[A-Za-z]+/)||['?'])[0]).toUpperCase()
     });
@@ -353,51 +357,101 @@ const motOk = r => r.mot!=null && r.mot!==0 && r.mot!=='0';
 const veiRot = r => (r.veiNum||('Cód. '+r.vei)) + (r.placa?' · '+r.placa:'');
 const motRot = r => motOk(r) ? (titulo(r.motNome)||('Cód. '+r.mot)) : 'Sem motorista identificado';
 
-function carregar(arr, meta){
-  if(!Array.isArray(arr)) { toast('O arquivo não tem a lista de registros esperada.'); return; }
-  const {dados,semPedal}=normalizar(arr);
-  if(!dados.length){ toast('Nenhum registro no período.'); return; }
-  S.raw=dados; S.semPedal=semPedal; S.meta=meta||{};
-  // empresas
-  const emps=[...new Set(dados.map(r=>String(r.emp)))].sort((a,b)=>a-b);
-  $('#fEmp').innerHTML='<option value="">Todas as empresas</option>'+emps.map(e=>`<option value="${esc(e)}">Empresa ${esc(e)}</option>`).join('');
-  if(!emps.includes(S.emp)) S.emp='';
-  montarTipos();
-  $('#fEmp').value=S.emp;
+// URL do Apps Script que consulta a TransitWay (pode ser trocada pela engrenagem)
+const URL_PADRAO='https://script.google.com/macros/s/AKfycbwgCn41iJxDG7Ve8G0WeCnDgrqE-oJxXSqcn-eZa9Cgpr8PrE7XQ75SXAyIu6Y2L5KG7w/exec';
+const cfgAtual=()=>{ const c=store.get('cfg')||{}; return {url:c.url||URL_PADRAO, token:c.token||''}; };
+
+// Aceita a lista de registros da API, a resposta do script ({dados}) ou o formato compacto ({colunas, linhas})
+function extrair(j){
+  if(Array.isArray(j)) return j;
+  if(j && Array.isArray(j.colunas) && Array.isArray(j.linhas)) return j.linhas.map(l=>Object.fromEntries(j.colunas.map((c,i)=>[c,l[i]])));
+  return j ? (j.dados||j.data||null) : null;
+}
+
+// Recebe o histórico completo; os filtros de período agem só no navegador
+function prepararTudo(arr, meta){
+  if(!Array.isArray(arr)){ toast('Os dados não vieram no formato esperado.'); return; }
+  const {dados}=normalizar(arr);
+  if(!dados.length){ toast('A API não devolveu registros.'); return; }
+  S.all=dados; S.meta=meta||{};
   const dias=[...new Set(dados.map(r=>r.dia))].sort();
-  if(S.minDias>dias.length){ S.minDias=Math.max(1,dias.length); $('#fMin').value=S.minDias; }
-  // limites: usa os salvos; se não houver, sugere pelos percentis
+  S.de=dias[0]; S.ate=dias[dias.length-1];
+  ['#ini','#fim'].forEach(x=>{ $(x).min=S.de; $(x).max=S.ate; });
+  // meses disponíveis
+  const meses=[...new Set(dias.map(d=>d.slice(0,7)))].sort().reverse();
+  const nomeMes=m=>new Date(+m.slice(0,4),+m.slice(5,7)-1,15).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  $('#fMes').innerHTML='<option value="">Escolher mês…</option>'+meses.map(m=>`<option value="${m}">${nomeMes(m)}</option>`).join('');
+  // primeira carga: últimos 30 dias; nas seguintes mantém o período escolhido
+  if(!S.iniciado){ periodo(store.get('periodo')||'30'); S.iniciado=true; }
+  else if(S.periodoAtual) periodo(S.periodoAtual);
+  $('#upd').innerHTML = S.meta.quando ? `${S.meta.cache?'Cópia salva de':'Atualizado em'}<br>${S.meta.quando}` : esc(S.meta.fonte||'');
+  aplicarPeriodo();
+}
+
+function aplicarPeriodo(){
+  let ini=$('#ini').value, fim=$('#fim').value;
+  if(ini && fim && fim<ini){ [ini,fim]=[fim,ini]; $('#ini').value=ini; $('#fim').value=fim; }
+  S.raw=S.all.filter(r=>(!ini||r.dia>=ini) && (!fim||r.dia<=fim));
+  S.semPedal=0;
+  if(!S.raw.length){
+    $('#dash').hidden=true; $('#bar').hidden=true; $('#empty').hidden=false;
+    $('#emptyT').textContent='Sem dados nesse período';
+    $('#emptyD').textContent=`A API tem dados de ${dBR(S.de)} a ${dBR(S.ate)}.`;
+    return;
+  }
+  const emps=[...new Set(S.raw.map(r=>String(r.emp)))].sort((a,b)=>a-b);
+  $('#fEmp').innerHTML='<option value="">Todas as empresas</option>'+emps.map(e=>`<option value="${esc(e)}">Empresa ${esc(e)}</option>`).join('');
+  $('#fEmp').hidden = emps.length<2;
+  if(!emps.includes(S.emp)) S.emp='';
+  $('#fEmp').value=S.emp;
+  montarTipos();
+  const nDias=new Set(S.raw.map(r=>r.dia)).size;
+  S.minDias=Math.min(S.minDiasUser||3, nDias); $('#fMin').value=S.minDias;
   carregarLim();
   $('#empty').hidden=true; $('#dash').hidden=false; $('#bar').hidden=false;
   render();
 }
 
-async function buscar(){
-  const cfg=store.get('cfg')||{};
-  if(!cfg.url){ abrirCfg(); toast('Informe a URL do Apps Script para consultar a API.'); return; }
-  const ini=$('#ini').value, fim=$('#fim').value||ini;
-  if(!ini){ toast('Escolha a data de início.'); return; }
-  const n=(new Date(fim)-new Date(ini))/864e5+1;
-  loading(true, n>1 ? `Consultando ${n} dias na TransitWay…` : 'Consultando a TransitWay…');
+// Cópia local (IndexedDB) para abrir instantaneamente nas próximas visitas
+const IDB={
+  abrir(){ return new Promise((ok,erro)=>{ const r=indexedDB.open('pedal-acelerador',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>erro(r.error); }); },
+  async get(k){ try{ const db=await this.abrir(); return await new Promise(ok=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>ok(q.result||null); q.onerror=()=>ok(null); }); }catch(e){ return null; } },
+  async set(k,v){ try{ const db=await this.abrir(); db.transaction('kv','readwrite').objectStore('kv').put(v,k); }catch(e){} }
+};
+const agora=()=>new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+
+async function buscar(silencioso){
+  const cfg=cfgAtual();
+  if(!silencioso) loading(true,'Carregando dados da TransitWay…');
+  $('#bBuscar').disabled=true;
   try{
     const u=new URL(cfg.url);
-    u.searchParams.set('inicio',ini); u.searchParams.set('fim',fim);
+    u.searchParams.set('formato','colunas');
     if(cfg.token) u.searchParams.set('token',cfg.token);
     const res=await fetch(u.toString());
     const j=await res.json();
     if(j.ok===false) throw new Error(j.erro||'erro no script');
-    const arr=Array.isArray(j)?j:j.dados;
-    carregar(arr,{fonte:'API TransitWay', ini, fim, de:j.disponivel_de, ate:j.disponivel_ate});
-    if(!arr || !arr.length) toast(`A API não tem dados nesse período${j.disponivel_de?` (disponível de ${dBR(j.disponivel_de)} a ${dBR(j.disponivel_ate)})`:''}.`);
+    const arr=extrair(j);
+    const quando=agora();
+    prepararTudo(arr,{fonte:'API TransitWay', quando});
+    IDB.set('dados',{arr, quando});
+    if(silencioso) toast('Dados atualizados.');
   }catch(e){
-    toast('Não foi possível consultar: '+e.message);
-  }finally{ loading(false); }
+    toast('Não foi possível consultar a TransitWay: '+e.message);
+    if(!S.all){ $('#emptyT').textContent='Não foi possível carregar os dados'; $('#emptyD').textContent=e.message; }
+  }finally{ loading(false); $('#bBuscar').disabled=false; }
+}
+
+async function iniciar(){
+  const c=await IDB.get('dados');
+  if(c && c.arr){ prepararTudo(c.arr,{fonte:'cópia local', quando:c.quando, cache:true}); buscar(true); }
+  else buscar(false);
 }
 
 $('#file').addEventListener('change',e=>{
   const f=e.target.files[0]; if(!f) return;
   const rd=new FileReader();
-  rd.onload=()=>{ try{ const j=JSON.parse(rd.result); carregar(Array.isArray(j)?j:(j.dados||j.data),{fonte:'Arquivo '+f.name}); }catch(err){ toast('Arquivo inválido: '+err.message); } };
+  rd.onload=()=>{ try{ prepararTudo(extrair(JSON.parse(rd.result)),{fonte:'Arquivo '+f.name}); }catch(err){ toast('Arquivo inválido: '+err.message); } };
   rd.readAsText(f,'utf-8'); e.target.value='';
 });
 
@@ -805,7 +859,7 @@ $('#fEmp').onchange=e=>{ S.emp=e.target.value; render(); };
 $('#fTipo').onchange=e=>{ S.tipo=e.target.value; carregarLim(); render(); };
 $('#aviso').addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(!b) return; S.tipo=b.dataset.t; $('#fTipo').value=S.tipo; carregarLim(); render(); });
 $('#fQ').oninput=e=>{ S.q=e.target.value; tabela(); };
-$('#fMin').onchange=e=>{ S.minDias=Math.max(1,parseInt(e.target.value)||1); render(); };
+$('#fMin').onchange=e=>{ S.minDias=S.minDiasUser=Math.max(1,parseInt(e.target.value)||1); render(); };
 $('#fKm').onchange=e=>{ S.minKm=Math.max(0,num(e.target.value)||0); store.set('minKm',S.minKm); render(); };
 ['crit','warn','good'].forEach(k=>{ $('#l'+k[0].toUpperCase()+k.slice(1)).onchange=e=>{ const v=num(e.target.value); if(v==null) return; S.lim[k]=v; salvarLim(); render(); }; });
 $('#bSug').onclick=()=>sugerir(true);
@@ -813,31 +867,40 @@ $('#chips').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(
 $('#thead').addEventListener('click',e=>{ const th=e.target.closest('th'); if(!th) return; const k=th.dataset.k==='pos'?'pedal':th.dataset.k;
   S.sort = S.sort.k===k ? {k, dir:-S.sort.dir} : {k, dir:(k==='nome'||k==='emp')?1:-1}; tabela(); });
 $('#tbody').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-i]'); if(tr) detalhe(S.lista[+tr.dataset.i]); });
-$('#bBuscar').onclick=buscar;
+$('#bBuscar').onclick=()=>buscar(false);
 $('#bArquivo').onclick=()=>$('#file').click();
-function abrirCfg(){ const c=store.get('cfg')||{}; $('#cUrl').value=c.url||''; $('#cTok').value=c.token||''; abrir('mCfg'); }
+function abrirCfg(){ const c=cfgAtual(); $('#cUrl').value=c.url||''; $('#cTok').value=c.token||''; abrir('mCfg'); }
 $('#bCfg').onclick=abrirCfg;
 $('#bSalvarCfg').onclick=()=>{ const url=$('#cUrl').value.trim();
   if(url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){ toast('A URL deve ser a do App da Web do Apps Script (termina em /exec).'); return; }
-  store.set('cfg',{url, token:$('#cTok').value.trim()}); fechar('mCfg'); toast('Conexão salva.'); };
+  store.set('cfg',{url, token:$('#cTok').value.trim()}); fechar('mCfg'); buscar(false); };
 
-// períodos rápidos (padrão: últimos 30 dias até ontem)
+// Períodos rápidos, contados a partir do último dia com dados
 const isoLocal=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const somaDias=(iso,n)=>{ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return isoLocal(d); };
 function periodo(p){
-  const hoje=new Date(); hoje.setHours(12,0,0,0);
-  const ontem=new Date(hoje); ontem.setDate(ontem.getDate()-1);
-  let a=new Date(ontem), b=new Date(ontem);
-  if(p==='7') a.setDate(b.getDate()-6);
-  else if(p==='30') a.setDate(b.getDate()-29);
-  else if(p==='mes'){ a=new Date(hoje.getFullYear(),hoje.getMonth(),1,12); if(hoje.getDate()===1) a=new Date(ontem.getFullYear(),ontem.getMonth(),1,12); }
-  else if(p==='mesant'){ a=new Date(hoje.getFullYear(),hoje.getMonth()-1,1,12); b=new Date(hoje.getFullYear(),hoje.getMonth(),0,12); }
-  $('#ini').value=isoLocal(a); $('#fim').value=isoLocal(b);
+  if(!S.ate) return;
+  let a=S.ate, b=S.ate;
+  if(p==='7') a=somaDias(b,-6);
+  else if(p==='30') a=somaDias(b,-29);
+  else if(p==='tudo') a=S.de;
+  else if(/^\d{4}-\d{2}$/.test(p)){ a=p+'-01'; b=isoLocal(new Date(+p.slice(0,4),+p.slice(5,7),0,12)); }
+  if(a<S.de) a=S.de; if(b>S.ate) b=S.ate;
+  $('#ini').value=a; $('#fim').value=b;
+  S.periodoAtual=p; store.set('periodo',p);
   document.querySelectorAll('#quick button').forEach(x=>x.classList.toggle('on',x.dataset.p===p));
+  $('#fMes').value = /^\d{4}-\d{2}$/.test(p) ? p : '';
 }
-$('#quick').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; periodo(b.dataset.p); buscar(); });
-['#ini','#fim'].forEach(s=>$(s).addEventListener('change',()=>document.querySelectorAll('#quick button').forEach(x=>x.classList.remove('on'))));
-periodo('30');
+$('#quick').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!S.all) return; periodo(b.dataset.p); aplicarPeriodo(); });
+$('#fMes').onchange=e=>{ if(!S.all||!e.target.value) return; periodo(e.target.value); aplicarPeriodo(); };
+['#ini','#fim'].forEach(x=>$(x).addEventListener('change',()=>{
+  if(!S.all) return;
+  S.periodoAtual=null; store.set('periodo','30');
+  document.querySelectorAll('#quick button').forEach(b=>b.classList.remove('on')); $('#fMes').value='';
+  aplicarPeriodo();
+}));
 (function(){ const k=store.get('minKm'); if(k!=null){ S.minKm=k; } $('#fKm').value=S.minKm; })();
+iniciar();
 </script>
 </body>
 </html>
