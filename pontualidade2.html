@@ -95,7 +95,7 @@ header .spacer{flex:1}
 .btn-limpar:hover{background:rgba(255,255,255,.14);border-color:#fff}
 .dia-sel{display:flex;flex-direction:column;gap:3px}
 .dia-sel label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.8);font-weight:700}
-.dia-sel select{min-height:38px;min-width:230px;border-radius:5px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;font-weight:600;padding:0 10px;cursor:pointer}
+.dia-sel select{min-height:38px;min-width:150px;border-radius:5px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;font-weight:600;padding:0 10px;cursor:pointer}
 .dia-sel select option{color:#0A2E2C}
 .btn-todos:disabled{opacity:.6;cursor:wait}
 .empty-state{
@@ -240,12 +240,6 @@ td.left .pt{margin:0}
           <label for="selDia">Dia do relatório</label>
           <select id="selDia" title="A base guarda os últimos 7 dias, atualizada todo dia de manhã"><option>Carregando…</option></select>
         </div>
-        <button type="button" class="btn-todos" id="btnAtualizar" title="Busca de novo os dados do dia selecionado">↻ Atualizar</button>
-      </div>
-      <div class="stamp-block" id="statusBlock">
-        <div class="stamp-date">Data do relatório: <b id="stamp">—</b></div>
-        <div class="stamp-date">Base atualizada em: <b id="stampBase">—</b></div>
-        <div class="stamp-date">Fonte: portal ICS Cittati · últimos 7 dias</div>
       </div>
     </div>
   </div>
@@ -971,18 +965,16 @@ function montarResultado(campos,linha){
 
 /* busca o dia na base (Apps Script) e desenha a tela */
 function carregarDia(dia){
-  $('btnAtualizar').disabled=true;
+  $('selDia').disabled=true;
   msg('');
   var url=API_URL+(dia?'?dia='+encodeURIComponent(dia):'');
   fetch(url,{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j.ok) throw new Error(j.erro||'a base respondeu com erro');
     var sel=$('selDia');
     sel.innerHTML=(j.dias||[]).map(function(d){
-      return '<option value="'+d.dia+'"'+(d.dia===j.dia?' selected':'')+'>'+esc(rotuloDia(d.dia,d.viagens))+'</option>';
+      return '<option value="'+d.dia+'"'+(d.dia===j.dia?' selected':'')+'>'+esc(diaBR(d.dia))+'</option>';
     }).join('') || '<option value="">Sem dias na base</option>';
     DIA_ATUAL=j.dia||'';
-    $('stamp').textContent=DIA_ATUAL?diaBR(DIA_ATUAL):'—';
-    $('stampBase').textContent=j.atualizadoEm||'—';
     RESULTADO=(j.linhas||[]).map(function(l){return montarResultado(j.campos,l);});
     if(!RESULTADO.length){
       $('emptyState').style.display='block';
@@ -1004,7 +996,7 @@ function carregarDia(dia){
   }).catch(function(e){
     msg('Não foi possível carregar os dados: '+esc(e.message)+'. Confira a API_URL no início do script e se o App da Web está implantado com acesso "Qualquer pessoa".',true);
     $('emptyTxt').textContent='Sem dados para exibir.';
-  }).then(function(){ $('btnAtualizar').disabled=false; });
+  }).then(function(){ $('selDia').disabled=false; });
 }
 
 function popularGrupos(){
@@ -1338,7 +1330,6 @@ function baixar(blob,nome){
 
 /* eventos de UI */
 $('selDia').addEventListener('change',function(){ if(this.value) carregarDia(this.value); });
-$('btnAtualizar').addEventListener('click',function(){ carregarDia($('selDia').value||''); });
 carregarDia('');
 </script>
 </body>
