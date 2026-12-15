@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central de Eventos de Telemetria · Univale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<style>
+/* ============================================================================
+   CENTRAL DE EVENTOS DE TELEMETRIA · Univale · Núcleo de Qualidade e Performance
+   Fonte: App da Web "Eventos telemetria - Brasilsat" (Apps Script) → constante API_URL no script
+   ============================================================================ */
+:root { color-scheme: dark; --bg: #030D14; --painel: #071A24; --painel2: #0A2230; --linha: #123445; --grade: #0E2A38;
+  --ink: #E2F6FA; --ink2: #8FB3C0; --ink3: #5E8494; --neon: #22D3EE; --ok: #22E584;
+  --crit: #FF4D5E; --alta: #FF8A3D; --media: #F5C842; --baixa: #2BD67B; --ch: 14px; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; color: var(--ink); font: 14px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; overflow-x: clip;
+  background: radial-gradient(1200px 600px at 75% -10%, rgba(34,211,238,.12), transparent 60%), radial-gradient(900px 500px at 0% 100%, rgba(16,207,201,.07), transparent 60%),
+  linear-gradient(rgba(34,211,238,.035) 1px, transparent 1px) 0 0 / 40px 40px, linear-gradient(90deg, rgba(34,211,238,.035) 1px, transparent 1px) 0 0 / 40px 40px, var(--bg); }
+h1, h2 { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+td { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+main { max-width: 1480px; margin: 0 auto; padding: 8px 20px 40px; }
+
+/* moldura chanfrada */
+.hud { --c: var(--ch); padding: 1px; background: linear-gradient(135deg, rgba(34,211,238,.85), rgba(34,211,238,.18) 28%, rgba(34,211,238,.12) 72%, rgba(34,211,238,.75));
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); filter: drop-shadow(0 0 10px rgba(34,211,238,.10)); }
+.hud > .in { background: linear-gradient(180deg, rgba(10,36,50,.96), rgba(5,22,31,.96)); height: 100%; padding: 14px 16px;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+.tit { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.tit h2 { font: 600 16px 'Exo 2', sans-serif; }
+.tit > svg { color: var(--neon); flex: none; }
+.tit .sub { font-size: 12px; color: var(--ink2); margin-left: auto; }
+.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vazio { color: var(--ink3); font-size: 13px; padding: 8px 0; }
+
+/* cabeçalho */
+.cab { max-width: 1480px; margin: 0 auto; padding: 14px 20px 6px; display: flex; align-items: center; gap: 16px; position: relative; flex-wrap: wrap; overflow: hidden; }
+.emb { width: 54px; height: 54px; display: grid; place-items: center; color: var(--neon); filter: drop-shadow(0 0 8px rgba(34,211,238,.6)); flex: none; }
+.cab .esq { flex: 1; min-width: 0; }
+.cab h1 { font: 700 30px/1.05 'Exo 2', sans-serif; letter-spacing: .4px; text-shadow: 0 0 18px rgba(34,211,238,.45); }
+.cab .lin { height: 2px; background: linear-gradient(90deg, rgba(34,211,238,.7), rgba(34,211,238,0)); margin-top: 6px; }
+.vivo { display: flex; align-items: center; gap: 10px; border: 1px solid rgba(34,229,132,.6); border-radius: 99px; padding: 6px 14px; font: 600 14px 'Exo 2', sans-serif; color: #CFFFE4; background: rgba(34,229,132,.08); box-shadow: 0 0 16px rgba(34,229,132,.15); white-space: nowrap; }
+.vivo i { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); animation: pulso 1.6s infinite; }
+@keyframes pulso { 50% { opacity: .35; } }
+.pulso { color: var(--ok); opacity: .8; }
+.globo { position: absolute; right: 0; top: -40px; width: 340px; height: 160px; color: rgba(34,211,238,.18); pointer-events: none; }
+
+/* filtros */
+.filtros { display: flex; align-items: center; flex-wrap: wrap; }
+.filtros .f { display: flex; align-items: center; gap: 10px; padding: 2px 16px; flex: 1 1 220px; border-right: 1px solid var(--linha); }
+.filtros .f:last-of-type { border-right: 0; }
+.filtros label { display: flex; gap: 8px; align-items: center; font: 600 14px 'Exo 2', sans-serif; white-space: nowrap; }
+.filtros label svg { color: var(--neon); }
+.filtros select, .filtros input { flex: 1; min-width: 0; background: #06151F; border: 1px solid #1B4A5E; border-radius: 6px; padding: 9px 10px; font-size: 14px; min-height: 42px; }
+.aplicar { display: flex; gap: 8px; align-items: center; background: linear-gradient(180deg, #2BF59A, #13C46D); color: #03251A; border: 0; border-radius: 6px; padding: 10px 22px; font: 700 15px 'Exo 2', sans-serif; min-height: 44px; box-shadow: 0 0 18px rgba(34,229,132,.45); margin-left: 12px; }
+.limpa { background: none; border: 0; color: var(--ink2); text-decoration: underline; font-size: 12.5px; margin-left: 10px; min-height: 44px; }
+
+/* indicadores */
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
+.kpi2 { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; grid-template-areas: 'i r r' 'i v d'; gap: 2px 12px; align-items: center; }
+.kpi2 .ico { grid-area: i; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; color: var(--neon); background: radial-gradient(circle, rgba(34,211,238,.18), rgba(34,211,238,0) 70%); }
+.kpi2 .ico .ic { width: 30px; height: 30px; stroke-width: 1.6; filter: drop-shadow(0 0 6px rgba(34,211,238,.7)); }
+.kpi2.crit .ico { color: var(--crit); background: radial-gradient(circle, rgba(255,77,94,.2), rgba(255,77,94,0) 70%); } .kpi2.crit .ico .ic { filter: drop-shadow(0 0 6px rgba(255,77,94,.7)); }
+.kpi2.ok .ico { color: var(--ok); background: radial-gradient(circle, rgba(34,229,132,.18), rgba(34,229,132,0) 70%); } .kpi2.ok .ico .ic { filter: drop-shadow(0 0 6px rgba(34,229,132,.7)); }
+.kpi2 .rot { grid-area: r; font-size: 13px; color: var(--ink2); }
+.kpi2 .val { grid-area: v; font: 700 30px/1.1 'Exo 2', sans-serif; }
+.kpi2 .dl { grid-area: d; text-align: right; align-self: end; padding-bottom: 4px; font: 700 14px 'Exo 2', sans-serif; white-space: nowrap; }
+#cmp { font-size: 12px; color: var(--ink3); margin: 0 0 14px; text-align: right; min-height: 18px; }
+
+/* meio */
+.meio { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.dir { display: grid; grid-template-rows: auto 1fr; gap: 14px; }
+#mapa { height: 470px; border: 1px solid #12394A; border-radius: 8px; background: #020A10; position: relative; }
+.leaflet-container { background: #020A10; font-family: 'Plus Jakarta Sans', sans-serif; }
+.leaflet-control-zoom a { background: rgba(10,34,48,.95) !important; color: var(--neon) !important; border-color: #1B4A5E !important; }
+.leaflet-control-attribution { background: rgba(3,13,20,.7) !important; color: var(--ink3) !important; font-size: 10px; }
+.leaflet-control-attribution a { color: var(--ink2) !important; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0A2230; color: var(--ink); border: 1px solid #1B4A5E; }
+.leg-mapa { position: absolute; left: 10px; bottom: 22px; z-index: 500; background: rgba(3,13,20,.88); border: 1px solid #1B4A5E; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; color: var(--ink2); }
+.leg-mapa i { display: block; width: 150px; height: 8px; border-radius: 4px; margin: 4px 0 2px; background: linear-gradient(90deg, #0b5d3b, #22c55e, #facc15, #f97316, #ef4444); }
+.leg-mapa span { display: flex; justify-content: space-between; }
+.aviso-mapa { position: absolute; inset: 0; z-index: 600; display: none; place-items: center; text-align: center; padding: 30px; color: var(--ink2); background: rgba(2,10,16,.85); }
+.rosca { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: center; }
+.rosca svg text { font-family: 'Exo 2', sans-serif; }
+.legd { display: flex; flex-direction: column; gap: 3px; }
+.legd button { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: none; border: 0; padding: 4px 6px; border-radius: 6px; font-size: 12.5px; text-align: left; min-height: 30px; }
+.legd button:hover:not([disabled]), .legd button.on { background: rgba(34,211,238,.08); }
+.legd i { width: 10px; height: 10px; border-radius: 50%; }
+.legd span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.legd b { font: 600 12.5px 'Exo 2', sans-serif; white-space: nowrap; }
+.legd b small { color: var(--ink3); font-weight: 500; }
+#evol { position: relative; height: 250px; }
+#evol svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* baixo */
+.baixo { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.baixo .hud > .in { display: flex; flex-direction: column; }
+.sev { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; flex: 1; }
+.sev button { --s: var(--crit); border: 1.5px solid var(--s); border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--s) 22%, transparent), color-mix(in srgb, var(--s) 6%, transparent)); padding: 12px 6px; text-align: center; min-height: 150px;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--s) 25%, transparent), inset 0 0 18px color-mix(in srgb, var(--s) 12%, transparent); }
+.sev button.on { outline: 2px solid #fff; outline-offset: 2px; }
+.sev .ic { width: 26px; height: 26px; color: var(--s); filter: drop-shadow(0 0 5px var(--s)); }
+.sev .nm { display: block; font: 600 14px 'Exo 2', sans-serif; color: var(--s); margin-top: 2px; }
+.sev b { display: block; font: 700 28px/1.15 'Exo 2', sans-serif; }
+.sev small { color: var(--ink2); font-size: 11.5px; }
+.tl { display: flex; flex-direction: column; position: relative; }
+.tl::before { content: ''; position: absolute; left: 61px; top: 10px; bottom: 10px; width: 2px; background: linear-gradient(var(--neon), rgba(34,211,238,.1)); }
+.tl .it { display: grid; grid-template-columns: 46px 14px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 6px 0; }
+.tl .h { font: 600 13px 'Exo 2', sans-serif; color: var(--ink2); }
+.tl .p { width: 12px; height: 12px; border-radius: 50%; background: var(--s); box-shadow: 0 0 8px var(--s); position: relative; z-index: 1; }
+.tl .t b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl .t small { color: var(--ink3); font-size: 11.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { --s: var(--crit); display: inline-block; border: 1px solid var(--s); color: var(--s); background: color-mix(in srgb, var(--s) 14%, transparent); border-radius: 5px; padding: 2px 10px; font: 600 12px 'Exo 2', sans-serif; min-width: 66px; text-align: center; white-space: nowrap; }
+.rk { display: flex; flex-direction: column; gap: 4px; }
+.rk button { display: grid; grid-template-columns: 28px minmax(80px, 140px) minmax(0, 1fr) 44px; gap: 10px; align-items: center; background: none; border: 0; padding: 5px 4px; border-radius: 6px; text-align: left; min-height: 36px; }
+.rk button:hover, .rk button.on { background: rgba(34,229,132,.07); }
+.rk .pos { font: 700 17px 'Exo 2', sans-serif; color: var(--ink2); } .rk .pos sup { font-size: 10px; }
+.rk .nm { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk .br { height: 10px; border-radius: 0 5px 5px 0; background: linear-gradient(90deg, #13C46D, #2BF59A); box-shadow: 0 0 10px rgba(34,229,132,.45); }
+.rk .n { font: 700 15px 'Exo 2', sans-serif; text-align: right; }
+
+/* tabela */
+.scroll { overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; background: #0A2230; color: var(--ink2); font: 600 12.5px 'Exo 2', sans-serif; padding: 8px; border-bottom: 1px solid #0F2C3A; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+td { padding: 7px 8px; border-bottom: 1px solid #0F2C3A; white-space: nowrap; }
+tr:hover td { background: rgba(34,211,238,.04); }
+.ni { color: var(--ink3); font-style: italic; }
+.ev { display: flex; gap: 9px; align-items: center; } .ev .ic { width: 18px; height: 18px; color: var(--s); }
+.olho { background: rgba(34,211,238,.08); border: 1px solid #1B4A5E; border-radius: 6px; width: 40px; height: 30px; display: grid; place-items: center; color: var(--neon); }
+.olho[disabled] { opacity: .3; cursor: default; }
+.loc { display: flex; gap: 6px; align-items: center; } .loc .ic { width: 15px; height: 15px; color: var(--neon); flex: none; }
+.mais { background: none; border: 0; color: var(--neon); font-weight: 600; font-size: 12.5px; padding: 10px 4px 0; }
+.btn2 { background: rgba(34,211,238,.08); border: 1px solid #1B4A5E; border-radius: 6px; padding: 6px 12px; color: var(--neon); font: 600 13px 'Exo 2', sans-serif; margin-left: 12px; min-height: 34px; }
+
+#carga { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(3,13,20,.9); font: 600 15px 'Exo 2', sans-serif; color: var(--neon); }
+#carga .b { width: 240px; height: 4px; background: var(--grade); border-radius: 2px; overflow: hidden; margin: 12px auto 6px; }
+#carga .b i { display: block; height: 100%; width: 0; background: var(--neon); box-shadow: 0 0 10px var(--neon); }
+#carga small { color: var(--ink3); font: 12px 'Plus Jakarta Sans', sans-serif; }
+#erro { display: none; margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--crit); border-radius: 8px; background: rgba(255,77,94,.08); }
+
+@media (max-width: 1250px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .meio, .baixo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  main, .cab { padding-left: 12px; padding-right: 12px; }
+  .cab h1 { font-size: 21px; } .emb, .globo, .pulso { display: none; }
+  .kpis { grid-template-columns: minmax(0, 1fr); } .sev { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filtros .f { border-right: 0; padding: 4px; } .aplicar { margin: 6px 0 0; width: 100%; justify-content: center; }
+  .rosca { grid-template-columns: 120px minmax(0, 1fr); } #mapa { height: 380px; }
+}
+</style>
+</head>
+<body>
+
+<header class="cab">
+  <div class="emb"><svg viewBox="0 0 64 64" width="54" height="54" fill="none" stroke="currentColor" stroke-width="2"><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" opacity=".55"/><path d="M32 11 50 21.5v21L32 53 14 42.5v-21Z"/><path d="M22 36c2-7 18-7 20 0M26 40c2-3 10-3 12 0" stroke-linecap="round"/><circle cx="32" cy="31" r="3" fill="currentColor"/></svg></div>
+  <div class="esq"><h1>Central de Eventos de Telemetria</h1><div class="lin"></div></div>
+  <div class="vivo" title="A base é alimentada todo dia com o dia anterior (D-1)"><i></i><span>D-1 · atualizado <span id="atual">—</span></span></div>
+  <svg class="pulso" width="90" height="26" viewBox="0 0 90 26" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 13h30l5-9 6 18 5-14 4 5h40"/></svg>
+  <svg class="globo" viewBox="0 0 340 160" fill="none" stroke="currentColor"><circle cx="250" cy="170" r="150"/><ellipse cx="250" cy="170" rx="150" ry="60"/><ellipse cx="250" cy="170" rx="150" ry="110"/><ellipse cx="250" cy="170" rx="60" ry="150"/><ellipse cx="250" cy="170" rx="110" ry="150"/><path d="M100 170h300"/></svg>
+</header>
+
+<main>
+  <div id="erro"></div>
+
+  <div class="hud" style="margin-bottom:14px"><div class="in" style="padding:10px 12px">
+    <div class="filtros">
+      <div class="f"><label for="fMot"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Motorista</label><input id="fMot" list="lMot" placeholder="Todos os motoristas" autocomplete="off"><datalist id="lMot"></datalist></div>
+      <div class="f"><label for="fVei"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M3 11h18M7 17v2M17 17v2"/></svg>Veículo</label><select id="fVei"><option value="">Todos os veículos</option></select></div>
+      <div class="f"><label for="fEv"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Eventos</label><select id="fEv"><option value="">Todos os eventos</option></select></div>
+      <div class="f"><label for="fPer"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Período</label><select id="fPer"></select></div>
+      <button class="aplicar" id="bAplicar"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8Z"/></svg>Aplicar filtros</button>
+      <button class="limpa" id="bLimpa">limpar</button>
+    </div>
+  </div></div>
+
+  <div class="kpis">
+    <div class="hud"><div class="in kpi2"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></div><div class="rot">Eventos (total)</div><div class="dl" id="d1"></div><div class="val" id="v1">—</div></div></div>
+    <div class="hud"><div class="in kpi2"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M5 17h14V8a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3Z"/><path d="M5 12h14M7 17v2.5M17 17v2.5"/></svg></div><div class="rot">Veículos com evento</div><div class="dl" id="d2"></div><div class="val" id="v2">—</div></div></div>
+    <div class="hud"><div class="in kpi2"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></svg></div><div class="rot">Motoristas ativos</div><div class="dl" id="d3"></div><div class="val" id="v3">—</div></div></div>
+    <div class="hud"><div class="in kpi2 crit"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></svg></div><div class="rot">Eventos críticos</div><div class="dl" id="d4"></div><div class="val" id="v4">—</div></div></div>
+    <div class="hud"><div class="in kpi2 ok"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div><div class="rot">Dentro do limite de velocidade</div><div class="dl" id="d5"></div><div class="val" id="v5">—</div></div></div>
+  </div>
+  <p id="cmp"></p>
+
+  <div class="meio">
+    <div class="hud"><div class="in">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg><div><h2>Mapa de Calor de Eventos</h2><div style="font-size:12px;color:var(--ink2)" id="subMapa"></div></div></div>
+      <div id="mapa"><div class="leg-mapa">Densidade de eventos<i></i><span><b>Baixa</b><b>Média</b><b>Alta</b></span></div><div class="aviso-mapa" id="avisoMapa"></div></div>
+    </div></div>
+    <div class="dir">
+      <div class="hud"><div class="in">
+        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Tipos de Eventos</h2><span class="sub">clique para filtrar</span></div>
+        <div class="rosca"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Tipos de eventos"></svg><div class="legd" id="legd"></div></div>
+      </div></div>
+      <div class="hud"><div class="in">
+        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg><h2>Evolução Diária de Eventos</h2><span class="sub">clique num dia</span></div>
+        <div id="evol"></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="baixo">
+    <div class="hud"><div class="in">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" opacity=".7"/></svg><h2>Eventos por Severidade</h2><span class="sub">clique para filtrar</span></div>
+      <div class="sev" id="sev"></div>
+    </div></div>
+    <div class="hud"><div class="in">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h2>Linha do Tempo de Ocorrências</h2><span class="sub">mais recentes</span></div>
+      <div class="tl" id="tl"></div>
+    </div></div>
+    <div class="hud"><div class="in">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><h2>Ranking de Motoristas</h2><span class="sub">mais eventos · clique para filtrar</span></div>
+      <div class="rk" id="rk"></div>
+    </div></div>
+  </div>
+
+  <div class="hud"><div class="in">
+    <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg><h2>Últimos Eventos</h2><span class="sub" id="nTab"></span><button class="btn2" id="bExcel">Exportar Excel</button></div>
+    <div class="scroll" style="max-height:440px"><table><thead><tr><th>Horário</th><th>Motorista</th><th>Veículo</th><th>Evento</th><th>Severidade</th><th>Vel./limite</th><th>RPM</th><th>Localização</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <button class="mais" id="bMais" style="display:none"></button>
+  </div></div>
+</main>
+
+<div id="carga"><div style="text-align:center">Carregando eventos…<div class="b"><i></i></div><small id="cargaTxt"></small></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+/* ============================ CONFIGURAÇÃO ============================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxsbkvsaa6wZbSbPkrfMbpb_J8PraxEk1sS1kPPAY18PShvEthlo5oCmO6aJRObScJ_JQ/exec';
+
+// Severidade em 4 níveis — PROVISÓRIA (a régua será definida em conjunto)
+const SEV = [
+  ['crit', 'Crítica', 'var(--crit)', /EXCESSO VEL|NA CHUVA|SEM CINTO/],
+  ['alta', 'Alta', 'var(--alta)', /FREADA BRUSCA|ACELERA[CÇ][AÃ]O BRUSCA|RPM CR/],
+  ['media', 'Média', 'var(--media)', /^CURVA$|BATENDO TRANSMISS|EXCESSO RPM/],
+  ['baixa', 'Baixa', 'var(--baixa)', /./]
+];
+const CORES = ['#338ced', '#00a888', '#9887ef', '#e24d8b'], OUTROS = '#4A6573';   // rosca: paleta validada para daltonismo
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+/* ============================ AUXILIARES ============================ */
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString('pt-BR');
+const f1 = n => Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pct = (a, b) => b ? (100 * a / b).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
+const dBr = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+const sem = d => SEMANA[new Date(d + 'T12:00:00').getDay()];
+const cap = s => { s = String(s || ''); return s.charAt(0) + s.slice(1).toLowerCase(); };
+const curto = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? cap(p[0]) + ' ' + p[p.length - 1].charAt(0) + '.' : cap(n); };
+const contar = (L, f) => { const o = new Map(); L.forEach(l => { const k = f(l); o.set(k, (o.get(k) || 0) + 1); }); return [...o].sort((a, b) => b[1] - a[1]); };
+const sev = ev => SEV.find(s => s[3].test(ev));
+const ICS = {
+  vel: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg>',
+  freio: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M5 6a9 9 0 0 0 0 12M19 6a9 9 0 0 1 0 12"/></svg>',
+  curva: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 20V12a5 5 0 0 1 5-5h9"/><path d="m16 4 3 3-3 3"/></svg>',
+  motor: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 10h3l2-3h6v3h2l2 2v4h-2v2H9l-2-2H4Z"/></svg>',
+  acel: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 20 9 5h6l3 15Z"/><path d="M9.5 10h5M9 14h6"/></svg>',
+  alerta: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  ok: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+  excl: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>',
+  pino: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  olho: '<svg class="ic" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>'
+};
+const iconeEv = ev => /EXCESSO VEL/.test(ev) ? ICS.vel : /FREADA/.test(ev) ? ICS.freio : /CURVA/.test(ev) ? ICS.curva : /RPM|OCIOSO|TRANSMISS|DESENGREN|EMBREAGEM/.test(ev) ? ICS.motor : /ACELER/.test(ev) ? ICS.acel : ICS.alerta;
+
+/* ============================ ESTADO ============================ */
+let L0 = [], DIAS = [], TODOS_DIAS = [], MES = '', temGps = false, temVel = false, limiteTab = 60, ultimaLista = [];
+const F = { motorista: '', frota: '', evento: '', dia: '', sev: '' };
+
+/* ============================ CARGA DA API ============================ */
+async function carregar(mes) {
+  const c = $('carga'); c.style.display = 'grid'; $('cargaTxt').textContent = mes ? MESES[+mes.slice(5) - 1] + ' de ' + mes.slice(0, 4) : '';
+  try {
+    const url = API_URL + (mes ? '?de=' + mes + '-01&ate=' + mes + '-31' : '');
+    const r = await fetch(url);
+    const leitor = r.body.getReader(), partes = []; let rec = 0;
+    for (;;) { const { done, value } = await leitor.read(); if (done) break; partes.push(value); rec += value.length;
+      $('cargaTxt').textContent = Math.round(rec / 1024) + ' KB recebidos'; c.querySelector('i').style.width = Math.min(95, rec / 30000) + '%'; }
+    const j = JSON.parse(new TextDecoder().decode(await new Blob(partes).arrayBuffer()));
+    if (!j.ok) throw new Error(j.erro || 'a API não devolveu dados');
+    const k = {}; j.campos.forEach((n, i) => { k[n] = i; });
+    const g = (l, n) => k[n] == null ? '' : l[k[n]];
+    L0 = j.linhas.map(l => {
+      const motorista = String(g(l, 'motorista') || '').trim();
+      return { dia: String(g(l, 'dia')).slice(0, 10), dh: String(g(l, 'data_hora')), hora: num(g(l, 'hora')), placa: g(l, 'placa'), frota: String(g(l, 'frota')), setor: g(l, 'setor') || '',
+        motorista, ident: String(g(l, 'motorista_identificado')) === '1' && !!motorista, rfid: g(l, 'rfid'), evento: String(g(l, 'evento')),
+        vel: num(g(l, 'vel_max')), lim: num(g(l, 'limite')), rpm: num(g(l, 'rpm_max')) || null, local: g(l, 'origem'), lat: num(g(l, 'lat')), lng: num(g(l, 'lng')) };
+    });
+    temGps = k.lat != null && L0.some(l => l.lat && l.lng);
+    temVel = k.vel_max != null;
+    TODOS_DIAS = (j.dias || []).map(d => d.dia).sort();
+    MES = mes || (j.ate || '').slice(0, 7);
+    DIAS = [...new Set(L0.map(l => l.dia))].sort();
+    $('atual').textContent = j.atualizadoEm || '—';
+    $('erro').style.display = 'none';
+    montarFiltros();
+    if (F.dia && DIAS.indexOf(F.dia) < 0) F.dia = '';
+    render(true);
+  } catch (e) {
+    $('erro').style.display = 'block';
+    $('erro').innerHTML = '<b>Não foi possível carregar os eventos.</b><br>' + esc(e.message) + '<br><small>Confira a API_URL no início do script e se a implantação do App da Web está com acesso "Qualquer pessoa".</small>';
+  } finally { c.style.display = 'none'; }
+}
+
+function montarFiltros() {
+  $('lMot').innerHTML = contar(L0.filter(l => l.ident), l => l.motorista).map(([m]) => '<option value="' + esc(m) + '">').join('');
+  const pl = {}; L0.forEach(l => { pl[l.frota] = l.placa; });
+  $('fVei').innerHTML = '<option value="">Todos os veículos</option>' + Object.keys(pl).sort().map(f => '<option value="' + esc(f) + '"' + (F.frota === f ? ' selected' : '') + '>' + esc(f + ' · ' + pl[f]) + '</option>').join('');
+  $('fEv').innerHTML = '<option value="">Todos os eventos</option>' + contar(L0, l => l.evento).map(([e]) => '<option value="' + esc(e) + '"' + (F.evento === e ? ' selected' : '') + '>' + esc(cap(e)) + '</option>').join('');
+  const meses = [...new Set(TODOS_DIAS.map(d => d.slice(0, 7)).concat(MES ? [MES] : []))].sort().reverse();
+  $('fPer').innerHTML = meses.map(m => {
+    const nome = MESES[+m.slice(5) - 1].replace(/^./, x => x.toUpperCase()) + '/' + m.slice(0, 4);
+    if (m !== MES) return '<option value="M:' + m + '">' + nome + ' (acumulado)</option>';
+    return '<option value="M:' + m + '">' + nome + ' · acumulado até D-1</option>' + DIAS.slice().reverse().map(d => '<option value="D:' + d + '">&nbsp;&nbsp;' + sem(d) + ', ' + dBr(d) + '</option>').join('');
+  }).join('');
+  $('fPer').value = F.dia ? 'D:' + F.dia : 'M:' + MES;
+}
+
+/* ============================ FILTROS ============================ */
+const filtrar = (ign) => L0.filter(l => (ign === 'dia' || !F.dia || l.dia === F.dia) && (!F.frota || l.frota === F.frota) &&
+  (ign === 'evento' || !F.evento || l.evento === F.evento) && (!F.motorista || l.motorista === F.motorista) && (ign === 'sev' || !F.sev || sev(l.evento)[0] === F.sev));
+
+$('bAplicar').onclick = () => {
+  const m = $('fMot').value.trim().toUpperCase();
+  F.motorista = m; F.frota = $('fVei').value; F.evento = $('fEv').value;
+  const p = $('fPer').value;
+  if (p.startsWith('M:') && p.slice(2) !== MES) { F.dia = ''; carregar(p.slice(2)); return; }
+  F.dia = p.startsWith('D:') ? p.slice(2) : '';
+  render();
+};
+$('bLimpa').onclick = () => { $('fMot').value = ''; Object.keys(F).forEach(k => { F[k] = ''; }); montarFiltros(); render(); };
+const sincronizar = () => { $('fMot').value = F.motorista; $('fVei').value = F.frota; $('fEv').value = F.evento; $('fPer').value = F.dia ? 'D:' + F.dia : 'M:' + MES; };
+
+/* ============================ MAPA (Leaflet + mapa de calor) ============================ */
+const mapa = L.map('mapa', { zoomControl: true, attributionControl: true, preferCanvas: true }).setView([-19.47, -42.54], 11);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' }).addTo(mapa);
+const calor = L.heatLayer([], { radius: 18, blur: 16, minOpacity: .35, maxZoom: 15,
+  gradient: { .15: '#0b5d3b', .35: '#22c55e', .55: '#facc15', .75: '#f97316', 1: '#ef4444' } }).addTo(mapa);
+let marcador = null, ultimoEnquadre = '';
+function desenharMapa(lista, enquadrar) {
+  const aviso = $('avisoMapa');
+  if (!temGps) { aviso.style.display = 'grid'; aviso.innerHTML = '<div>A API ainda não está enviando latitude e longitude.<br><small>No Apps Script: Implantar → Gerenciar implantações → editar → <b>Nova versão</b>.</small></div>'; calor.setLatLngs([]); return; }
+  aviso.style.display = 'none';
+  const p = lista.filter(l => l.lat && l.lng);
+  // intensidade relativa ao volume: com muitos eventos, o vermelho fica só nos pontos de maior concentração
+  calor.setOptions({ max: Math.max(1.5, Math.min(40, p.length / 180)) });
+  calor.setLatLngs(p.map(l => [l.lat, l.lng, 1]));
+  const chave = F.frota + '|' + F.motorista + '|' + F.evento + '|' + F.sev;
+  if ((enquadrar || chave !== ultimoEnquadre) && p.length) { mapa.fitBounds(L.latLngBounds(p.map(l => [l.lat, l.lng])), { padding: [24, 24], maxZoom: 15 }); ultimoEnquadre = chave; }
+}
+function focar(l) {
+  if (!l.lat || !l.lng) return;
+  if (marcador) mapa.removeLayer(marcador);
+  const s = sev(l.evento);
+  marcador = L.circleMarker([l.lat, l.lng], { radius: 9, color: '#fff', weight: 2, fillColor: getComputedStyle(document.documentElement).getPropertyValue('--' + s[0]) || '#ff4d5e', fillOpacity: 1 }).addTo(mapa)
+    .bindPopup('<b>' + esc(cap(l.evento)) + '</b><br>' + dBr(l.dia) + ' ' + l.dh.slice(11, 19) + '<br>Veículo ' + esc(l.frota) + ' · ' + esc(l.ident ? l.motorista : 'sem motorista identificado') +
+      (l.vel != null ? '<br>' + l.vel + ' km/h' + (l.lim ? ' (limite ' + l.lim + ')' : '') : '') + (l.rpm ? ' · ' + fmt(l.rpm) + ' rpm' : '') + (l.local ? '<br>' + esc(l.local) : '')).openPopup();
+  mapa.setView([l.lat, l.lng], 16);
+  $('mapa').scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+/* ============================ DESENHO ============================ */
+function delta(el, atual, ant, bomSeSobe, pp) {
+  if (ant == null || (!pp && !ant)) { el.innerHTML = ''; return; }
+  const d = pp ? atual - ant : 100 * (atual - ant) / ant, sobe = d >= 0, bom = bomSeSobe ? sobe : !sobe;
+  el.innerHTML = '<span style="color:' + (Math.abs(d) < 0.05 ? 'var(--ink2)' : bom ? 'var(--ok)' : 'var(--crit)') + '">' + (sobe ? '▲ +' : '▼ ') + f1(d) + (pp ? ' p.p.' : '%') + '</span>';
+}
+
+function render(enquadrar) {
+  const L = filtrar();
+  // comparação: dia × dia anterior; mês: últimos 7 dias × 7 anteriores
+  let A = L, B = null, txt = '';
+  if (F.dia) { const i = DIAS.indexOf(F.dia); if (i > 0) { B = filtrar('dia').filter(l => l.dia === DIAS[i - 1]); txt = dBr(F.dia) + ' comparado a ' + dBr(DIAS[i - 1]); } }
+  else if (DIAS.length >= 8) { const n = Math.min(7, Math.floor(DIAS.length / 2)), u = DIAS.slice(-n), p = DIAS.slice(-2 * n, -n);
+    A = L.filter(l => u.includes(l.dia)); B = L.filter(l => p.includes(l.dia)); txt = 'últimos ' + n + ' dias comparados aos ' + n + ' anteriores'; }
+  const m = X => { const c = X.filter(l => l.vel != null && l.lim);
+    return { n: X.length, v: new Set(X.map(l => l.frota)).size, mo: new Set(X.filter(l => l.ident).map(l => l.motorista)).size,
+      c: X.filter(l => sev(l.evento)[0] === 'crit').length, lim: c.length ? 100 * c.filter(l => l.vel <= l.lim).length / c.length : null }; };
+  const t = m(L), a = m(A), b = B ? m(B) : null;
+  $('v1').textContent = fmt(t.n); $('v2').textContent = fmt(t.v); $('v3').textContent = fmt(t.mo); $('v4').textContent = fmt(t.c);
+  $('v5').textContent = t.lim == null ? '—' : f1(t.lim) + '%';
+  delta($('d1'), a.n, b && b.n, false); delta($('d2'), a.v, b && b.v, false); delta($('d3'), a.mo, b && b.mo, false);
+  delta($('d4'), a.c, b && b.c, false); delta($('d5'), a.lim, b && b.lim, true, true);
+  $('cmp').textContent = b ? 'Variação: ' + txt + ' · vermelho = piorou, verde = melhorou' : '';
+
+  $('subMapa').textContent = 'Concentração de eventos · ' + (F.dia ? sem(F.dia) + ', ' + dBr(F.dia) : DIAS.length ? 'acumulado de ' + dBr(DIAS[0]) + ' a ' + dBr(DIAS[DIAS.length - 1]) : '');
+  desenharMapa(L, enquadrar);
+  rosca(); evolucao(); severidade(L); linhaTempo(L); ranking(L); tabela(L);
+}
+
+function rosca() {
+  const ct = contar(filtrar('evento'), l => l.evento), tot = ct.reduce((s, x) => s + x[1], 0);
+  const fat = ct.slice(0, 4).map((x, i) => ({ k: x[0], n: x[1], cor: CORES[i] })), out = ct.slice(4).reduce((s, x) => s + x[1], 0);
+  if (out) fat.push({ k: '', n: out, cor: OUTROS, outros: ct.length - 4 });
+  let ang = -Math.PI / 2; const R = 62, r = 44, cx = 75, cy = 75, gap = fat.length > 1 ? 0.025 : 0;
+  const arco = (a0, a1) => { const p = (rr, aa) => (cx + rr * Math.cos(aa)).toFixed(2) + ' ' + (cy + rr * Math.sin(aa)).toFixed(2), g = a1 - a0 > Math.PI ? 1 : 0;
+    return 'M' + p(R, a0) + 'A' + R + ' ' + R + ' 0 ' + g + ' 1 ' + p(R, a1) + 'L' + p(r, a1) + 'A' + r + ' ' + r + ' 0 ' + g + ' 0 ' + p(r, a0) + 'Z'; };
+  const sel = F.evento ? (ct.find(x => x[0] === F.evento) || [0, 0])[1] : tot;
+  $('rosca').innerHTML = (tot ? fat.map(f => { const a0 = ang, a1 = ang + 2 * Math.PI * f.n / tot - 1e-6; ang = a1;
+    return '<path d="' + arco(a0 + gap, a1 - gap) + '" fill="' + f.cor + '" opacity="' + (F.evento && f.k !== F.evento ? .3 : 1) + '" style="filter:drop-shadow(0 0 4px ' + f.cor + ')"><title>' + esc(f.k ? cap(f.k) : 'Outros') + ': ' + fmt(f.n) + '</title></path>'; }).join('') : '') +
+    '<text x="75" y="74" text-anchor="middle" fill="#E2F6FA" font-size="22" font-weight="700">' + fmt(sel) + '</text><text x="75" y="92" text-anchor="middle" fill="#8FB3C0" font-size="11">eventos</text>';
+  $('legd').innerHTML = fat.map(f => '<button data-k="' + esc(f.k) + '"' + (f.k && f.k === F.evento ? ' class="on"' : '') + (f.k ? '' : ' disabled') + ' title="' + esc(f.k ? cap(f.k) : '') + '"><i style="background:' + f.cor + '"></i><span>' +
+    (f.k ? esc(cap(f.k)) : 'Outros (' + f.outros + ' tipos)') + '</span><b>' + pct(f.n, tot) + ' <small>(' + fmt(f.n) + ')</small></b></button>').join('') || '<div class="vazio">Sem eventos.</div>';
+  $('legd').querySelectorAll('button[data-k]').forEach(b => { if (b.dataset.k) b.onclick = () => { F.evento = F.evento === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); }; });
+}
+
+const ev = $('evol');
+function evolucao() {
+  const c = new Map(contar(filtrar('dia'), l => l.dia)), v = DIAS.map(d => c.get(d) || 0);
+  const W = ev.clientWidth, H = ev.clientHeight; if (!W || !v.length) { ev.innerHTML = ''; return; }
+  const m = { l: 40, r: 16, t: 26, b: 24 }, mx = Math.max(10, ...v) * 1.12;
+  const x = i => m.l + (W - m.l - m.r) * (v.length === 1 ? .5 : i / (v.length - 1)), y = n => H - m.b - (H - m.t - m.b) * n / mx;
+  const passo = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(p => mx / p <= 5) || 5000;
+  let s = '<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22E584" stop-opacity=".35"/><stop offset="1" stop-color="#22E584" stop-opacity="0"/></linearGradient></defs>';
+  for (let gq = 0; gq <= mx; gq += passo) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(gq) + '" y2="' + y(gq) + '" stroke="#0F2C3A"/><text x="' + (m.l - 6) + '" y="' + (y(gq) + 4) + '" text-anchor="end" fill="#5E8494" font-size="10.5">' + fmt(gq) + '</text>';
+  const pts = v.map((n, i) => x(i) + ',' + y(n)).join(' ');
+  s += '<polygon points="' + x(0) + ',' + y(0) + ' ' + pts + ' ' + x(v.length - 1) + ',' + y(0) + '" fill="url(#ga)"/><polyline points="' + pts + '" fill="none" stroke="#22E584" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #22E584)"/>';
+  const sel = F.dia ? DIAS.indexOf(F.dia) : v.length - 1, cada = Math.ceil(v.length / Math.max(2, Math.floor((W - 60) / 48)));
+  v.forEach((n, i) => {
+    s += '<g class="pt" data-d="' + DIAS[i] + '" style="cursor:pointer"><rect x="' + (x(i) - 12) + '" y="' + m.t + '" width="24" height="' + (H - m.t - m.b) + '" fill="transparent"/><circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (i === sel ? 5.5 : 4) + '" fill="#22E584" stroke="#071A24" stroke-width="2"/><title>' + sem(DIAS[i]) + ' ' + dBr(DIAS[i]) + ': ' + fmt(n) + ' eventos</title></g>';
+    if (i % cada === 0 || i === v.length - 1) s += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle" fill="#5E8494" font-size="10.5">' + dBr(DIAS[i]) + '</text>';
+  });
+  const lx = Math.min(W - m.r - 28, Math.max(m.l + 28, x(sel))), ly = y(v[sel]) - 20;
+  s += '<rect x="' + (lx - 28) + '" y="' + (ly - 11) + '" width="56" height="20" rx="4" fill="#0A3324" stroke="#22E584"/><text x="' + lx + '" y="' + (ly + 3) + '" text-anchor="middle" fill="#CFFFE4" font-size="12" font-weight="700">' + fmt(v[sel]) + '</text>';
+  ev.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolução diária de eventos">' + s + '</svg>';
+  ev.querySelectorAll('.pt').forEach(g => g.onclick = () => { F.dia = F.dia === g.dataset.d ? '' : g.dataset.d; sincronizar(); render(); });
+}
+new ResizeObserver(() => { if (L0.length) evolucao(); }).observe(ev);
+
+function severidade() {
+  const Ls = filtrar('sev'), sc = {}; Ls.forEach(l => { const s = sev(l.evento)[0]; sc[s] = (sc[s] || 0) + 1; });
+  const ic = { crit: ICS.alerta, alta: ICS.excl, media: ICS.alerta, baixa: ICS.ok };
+  $('sev').innerHTML = SEV.map(s => '<button data-s="' + s[0] + '" style="--s:' + s[2] + '"' + (F.sev === s[0] ? ' class="on"' : '') + '>' + ic[s[0]] +
+    '<span class="nm">' + s[1] + '</span><b>' + fmt(sc[s[0]] || 0) + '</b><small>' + pct(sc[s[0]] || 0, Ls.length) + ' do total</small></button>').join('');
+  $('sev').querySelectorAll('button').forEach(b => b.onclick = () => { F.sev = F.sev === b.dataset.s ? '' : b.dataset.s; render(); });
+}
+
+function linhaTempo(L) {
+  const rec = L.slice().sort((a, b) => a.dh < b.dh ? 1 : -1).slice(0, 5);
+  $('tl').innerHTML = rec.map(l => { const s = sev(l.evento);
+    return '<div class="it" style="--s:' + s[2] + '"><span class="h">' + l.dh.slice(11, 16) + '</span><span class="p"></span><span class="t"><b>' + esc(cap(l.evento)) + '</b><small>Veículo ' + esc(l.frota) + ' · ' +
+      (l.ident ? 'Motorista ' + esc(curto(l.motorista)) : 'sem motorista identificado') + (F.dia ? '' : ' · ' + dBr(l.dia)) + '</small></span><span class="pill" style="--s:' + s[2] + '">' + s[1] + '</span></div>'; }).join('') || '<div class="vazio">Sem ocorrências.</div>';
+}
+
+function ranking(L) {
+  const rk = contar(L.filter(l => l.ident), l => l.motorista).slice(0, 5), mx = rk.length ? rk[0][1] : 1;
+  $('rk').innerHTML = rk.map(([k, n], i) => '<button data-k="' + esc(k) + '" title="' + esc(k) + '"' + (F.motorista === k ? ' class="on"' : '') + '><span class="pos">' + (i + 1) + '<sup>º</sup></span><span class="nm">' + esc(curto(k)) +
+    '</span><span class="br" style="width:' + Math.max(4, 100 * n / mx) + '%"></span><span class="n">' + fmt(n) + '</span></button>').join('') || '<div class="vazio">Sem motoristas identificados.</div>';
+  $('rk').querySelectorAll('button').forEach(b => b.onclick = () => { F.motorista = F.motorista === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); });
+}
+
+function tabela(L) {
+  ultimaLista = L.slice().sort((a, b) => a.dh < b.dh ? 1 : -1);
+  const vis = ultimaLista.slice(0, limiteTab);
+  $('nTab').textContent = fmt(ultimaLista.length) + ' eventos';
+  $('tb').innerHTML = vis.map((l, i) => { const s = sev(l.evento);
+    return '<tr><td>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 19)) + '</td><td>' + (l.ident ? esc(curto(l.motorista)) : '<span class="ni">não identificado</span>') + '</td><td>' + esc(l.frota) + '</td><td><span class="ev" style="--s:' + s[2] + '">' + iconeEv(l.evento) + esc(cap(l.evento)) +
+      '</span></td><td><span class="pill" style="--s:' + s[2] + '">' + s[1] + '</span></td><td>' + (l.vel != null ? l.vel + (l.lim ? ' / ' + l.lim : '') : '') + '</td><td>' + (l.rpm ? fmt(l.rpm) : '') + '</td><td><span class="loc">' + (l.local ? ICS.pino + esc(l.local) : '') + '</span></td>' +
+      '<td><button class="olho" data-i="' + i + '" aria-label="Ver no mapa"' + (l.lat && l.lng ? '' : ' disabled') + '>' + ICS.olho + '</button></td></tr>'; }).join('') || '<tr><td colspan="9" class="vazio">Nenhum evento com esses filtros.</td></tr>';
+  $('tb').querySelectorAll('.olho').forEach(b => b.onclick = () => focar(vis[+b.dataset.i]));
+  const bm = $('bMais'); bm.style.display = ultimaLista.length > vis.length ? 'block' : 'none'; bm.textContent = 'Mostrar mais (' + fmt(ultimaLista.length - vis.length) + ' restantes)';
+}
+$('bMais').onclick = () => { limiteTab += 200; tabela(ultimaLista); };
+
+$('bExcel').onclick = () => {
+  const ws = XLSX.utils.json_to_sheet(ultimaLista.map(l => ({ 'Data': dBr(l.dia) + '/' + l.dia.slice(0, 4), 'Hora': l.dh.slice(11, 19), 'Veículo': l.frota, 'Placa': l.placa, 'Setor': l.setor,
+    'Motorista': l.ident ? l.motorista : 'Não identificado', 'RFID': l.rfid, 'Evento': l.evento, 'Severidade': sev(l.evento)[1], 'Velocidade': l.vel, 'Limite': l.lim, 'RPM': l.rpm, 'Localização': l.local, 'Latitude': l.lat, 'Longitude': l.lng })));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Eventos');
+  XLSX.writeFile(wb, 'eventos-telemetria_' + (F.dia || MES) + '.xlsx');
+};
+
+carregar();
+}
+</script>
+</body>
+</html>
