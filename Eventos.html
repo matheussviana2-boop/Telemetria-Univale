@@ -197,6 +197,8 @@ button { cursor: pointer; }
   .lado .tit { margin-bottom: 4px; flex: none; }
   .lado .rk, .lado .tipos { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2B5E8C transparent; }
   .lado .rk { gap: 0; }
+  .lado .nota { flex: none; font-size: 11.5px; line-height: 1.3; color: var(--ink2); margin: 0 4px 2px; }
+  #abasSet button { padding: 3px 11px; min-height: 26px; font-size: 12.5px; }
   .lado .rk button { flex: 1 0 auto; max-height: 46px; min-height: 34px; padding: 2px 4px; gap: 1px 10px; align-content: center; grid-template-columns: 24px minmax(0, 1fr) 40px; }
   .lado .rk .n { font-size: 13px; line-height: 1.35; } .lado .rk .b { height: 7px; }
   .lado .tipos { align-items: center; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
@@ -254,7 +256,8 @@ button { cursor: pointer; }
     </section>
     <div class="lado">
       <section class="painel">
-        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2>Ranking de Setores</h2><div class="dir" id="subSet"></div></div>
+        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2 id="titSet">Ranking de Setores</h2><div class="dir"><div class="abas" id="abasSet"><button data-v="set" class="on">Setores</button><button data-v="vei">Veículos</button></div></div></div>
+        <div class="nota" id="subSet"></div>
         <div class="rk" id="set"></div>
       </section>
       <section class="painel">
@@ -309,7 +312,7 @@ button { cursor: pointer; }
   .duas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .tr { margin: 2px 0 8px; font: 700 14.5px 'Exo 2', sans-serif; display: flex; align-items: center; gap: 8px; }
   .tr::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
-  .tr.pior { color: #FF7A86; } .tr.melhor { color: #3EE89A; } .tr small { font: 500 12px 'Plus Jakarta Sans', sans-serif; color: var(--ink3); }
+  .tr.pior { color: #FF7A86; } .tr.melhor { color: #3EE89A; } .tr.unico { color: var(--neon); } .tr small { font: 500 12px 'Plus Jakarta Sans', sans-serif; color: var(--ink3); }
   @media (max-width: 1100px) { .duas { grid-template-columns: minmax(0, 1fr); } }
   .rk10 .lin { display: grid; grid-template-columns: 36px minmax(0, 1.5fr) minmax(0, 1fr) 80px 90px 100px 150px; gap: 12px; align-items: center; padding: 7px 8px; border-radius: 8px; background: none; border: 0; text-align: left; color: inherit; width: 100%; }
   .rk10 button.lin { cursor: pointer; } .rk10 button.lin:hover, .rk10 button.lin.on { background: rgba(34,211,238,.1); }
@@ -540,7 +543,7 @@ const clusters = L.markerClusterGroup({ maxClusterRadius: 18,   // só junta pon
     const cor = seg * 2 > n ? '#FF4D5E' : '#F5B83D', t = n < 10 ? 22 : n < 100 ? 26 : n < 1000 ? 31 : 36;   // bolinhas pequenas: o raio de agrupamento também é pequeno
     return L.divIcon({ className: '', iconSize: [t, t], html: '<div class="pq" style="width:' + t + 'px;height:' + t + 'px;font-size:' + (t < 26 ? 10.5 : 11.5) + 'px;border-width:2px;box-shadow:0 0 0 2px rgba(3,16,40,.6),0 0 10px ' + cor + ';--c:' + cor + ';border-color:' + cor + '">' + fmt(n) + '</div>' });
   } });
-let chaveEnq = '';
+let modoSet = 'set', filtrava = false, chaveEnq = '';
 new ResizeObserver(() => mapa.invalidateSize()).observe($('mapa'));
 
 function desenharMapa(lista, enquadrar) {
@@ -620,7 +623,7 @@ function render(enquadrar) {
 
   $('subMapa').textContent = 'Concentração de eventos na área de operação · ' + (F.dia ? (F.dia.length === 7 ? nomeMes(F.dia) : sem(F.dia) + ', ' + dBr(F.dia)) : DIAS.length ? 'acumulado de ' + dBr(DIAS[0]) + ' a ' + dBr(DIAS[DIAS.length - 1]) : '') + (F.setor ? ' · ' + F.setor : '');
   desenharMapa(L, enquadrar);
-  evolucao(); rosca(); ranking(L); setores();
+  evolucao(); rosca(); ranking(L); cardSetores();
 }
 
 function rosca() {
@@ -742,19 +745,47 @@ function ranking(L) {
     (temD ? '<span class="c km">' + (it.km == null ? '—' : fmt(Math.round(it.km))) + '</span><span class="c' + oc('ev100') + '">' + (it.ev100 == null ? '—' : f1(it.ev100)) + '</span><span class="c' + oc('kml') + '">' + kmlCel(it) + '</span>' : '') +
     '</button>').join('') || '<div class="vazio">Sem dados com esses filtros.</div>';
   // sem desempenho não há como saber quem rodou: "melhores" por eventos ficaria sem sentido
-  $('rk').innerHTML = cab + linhas(lista.slice(0, 10));
-  $('rkM').parentNode.style.display = temD ? '' : 'none';
-  $('rkM').innerHTML = cab + linhas(melhores.slice(0, 10));
+  // ninguém aparece nas duas listas: com menos de 20 no filtro, metade vai para cada lado; com um só não há comparação
+  const so1 = lista.length === 1, bons = temD && !so1 ? melhores.slice(0, Math.min(10, Math.floor(melhores.length / 2))) : [], ehBom = new Set(bons.map(i => i.k));
+  const ruins = lista.filter(i => !ehBom.has(i.k)).slice(0, 10), tR = $('rk').previousElementSibling, quem = modoRk === 'mot' ? 'motorista' : 'veículo';
+  tR.className = 'tr ' + (so1 ? 'unico' : 'pior');
+  tR.textContent = so1 ? (F[campo] ? (modoRk === 'mot' ? 'Motorista' : 'Veículo') + ' selecionado' : 'Único ' + quem + ' neste filtro') : ruins.length > 1 ? ruins.length + ' piores' : ruins.length ? 'Pior' : 'Piores';
+  $('rk').innerHTML = cab + (so1 ? linhas(ruins).replace('<span class="p">1º</span>', '<span class="p">–</span>') : linhas(ruins));
+  $('rkM').parentNode.style.display = bons.length ? '' : 'none';
+  $('rkM').previousElementSibling.textContent = bons.length > 1 ? bons.length + ' melhores' : 'Melhor';
+  $('rkM').innerHTML = cab + linhas(bons);
   document.querySelectorAll('#rk button.lin, #rkM button.lin').forEach(b => b.onclick = () => { F[campo] = F[campo] === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); });
 }
 $('abasOrd').querySelectorAll('button').forEach(b => b.onclick = () => { modoOrd = b.dataset.o; $('abasOrd').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ranking(filtrar()); });
 $('abasRk').querySelectorAll('button').forEach(b => b.onclick = () => { modoRk = b.dataset.r; rkTodos = false; $('abasRk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ranking(filtrar()); });
+
+// card do ranking: aba Setores ou Veículos. Ao filtrar evento, categoria ou motorista abre em Veículos; ao limpar, volta para Setores
+function cardSetores() {
+  const filtra = !!(F.evento || F.cat || F.motorista);
+  if (filtra !== filtrava) { modoSet = filtra ? 'vei' : 'set'; filtrava = filtra; }
+  $('abasSet').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === modoSet));
+  $('titSet').textContent = modoSet === 'vei' ? 'Veículos' : 'Ranking de Setores';
+  if (modoSet === 'vei') veiculos(); else setores();
+}
+$('abasSet').querySelectorAll('button').forEach(b => b.onclick = () => { modoSet = b.dataset.v; cardSetores(); });
+
+// veículos que geraram os eventos do filtro, de quem teve mais para quem teve menos (clique filtra o veículo)
+function veiculos() {
+  const o = new Map(); filtrar('frota').forEach(l => { const v = o.get(l.frota) || { f: l.frota, placa: l.placa, st: l.setor, n: 0 }; v.n++; o.set(l.frota, v); });
+  const lst = [...o.values()].sort((a, b) => b.n - a.n), mx = lst.length ? lst[0].n : 1;
+  $('subSet').textContent = fmt(lst.length) + (lst.length === 1 ? ' veículo' : ' veículos') + (F.evento ? ' com ' + cap(F.evento) : '') + ' · quantidade de eventos';
+  $('set').innerHTML = lst.map((v, i) => '<button data-f="' + esc(v.f) + '"' + (F.frota === v.f ? ' class="on"' : '') + ' title="' + esc(v.f + (v.placa ? ' · ' + v.placa : '') + ' · ' + v.st + ': ' + fmt(v.n) + ' eventos') + '"><span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(v.f || 'Sem frota') + '<small>' + esc((v.placa ? v.placa + ' · ' : '') + v.st) + '</small></span>' +
+    '<span class="b"><i style="width:' + Math.max(3, 100 * v.n / mx) + '%"></i></span><span class="q">' + fmt(v.n) + '</span></button>').join('') || '<div class="vazio">Sem eventos.</div>';
+  $('set').querySelectorAll('button').forEach(b => b.onclick = () => { F.frota = F.frota === b.dataset.f ? '' : b.dataset.f; sincronizar(); render(true); });
+}
 
 // ranking de setores, do melhor (menor taxa de eventos a cada 100 km) para o pior (setor sem km no período vai para o fim);
 // ignora o filtro de setor para mostrar todos e destacar o escolhido
 function setores() {
   const Ls = filtrar('setor'), tot = Ls.length, kmS = new Map();
   if (temDesemp()) filtrarDV(F.dia, 'setor').forEach(o => kmS.set(o.setor, (kmS.get(o.setor) || 0) + o.km));
+  // com motorista filtrado valem os km dele (os mesmos do indicador do topo); se ele atuou em mais de um setor não dá para separar, e fica por quantidade
+  if (F.motorista) { const ss = [...new Set(Ls.map(l => l.setor))], k = consumo(filtrarDM(F.dia, 'setor')).km; kmS.clear(); if (ss.length === 1 && k) kmS.set(ss[0], k); }
   const lst = contar(Ls, l => l.setor).map(([st, n]) => ({ st, n, km: kmS.get(st) || 0, tx: kmS.get(st) ? 100 * n / kmS.get(st) : null }));
   // setor que rodou e não teve nenhum evento também entra, com taxa zero
   if (!F.motorista) { const tem = new Set(lst.map(o => o.st)), base = new Set(L0.map(l => l.setor)); kmS.forEach((km, st) => { if (!tem.has(st) && base.has(st)) lst.push({ st, n: 0, km, tx: 0 }); }); }
