@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Poppins:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
 :root{
@@ -94,6 +93,23 @@ header .spacer{flex:1}
   padding:0 14px;min-height:38px;cursor:pointer;transition:.15s;white-space:nowrap;
 }
 .btn-limpar:hover{background:rgba(255,255,255,.14);border-color:#fff}
+.dias-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.dias-bar .dias-lbl{font-size:12px;font-weight:800;letter-spacing:.08em;color:#0A2E2C;margin-right:4px;text-transform:uppercase}
+.dia-chip{height:40px;padding:0 16px;border-radius:20px;border:1px solid #C9D6D4;background:#fff;color:#0A2E2C;font:600 14px "IBM Plex Mono",monospace;cursor:pointer;transition:background .15s,border-color .15s}
+.dia-chip:hover{border-color:#0D6E66}
+.dia-chip.on{background:#0D6E66;border-color:#0D6E66;color:#fff}
+.dia-chip:focus-visible{outline:2px solid #12A79D;outline-offset:2px}
+.dias-bar.carregando .dia-chip{cursor:wait;opacity:.7}
+.carregando-toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-12px);z-index:999;display:flex;align-items:center;gap:12px;background:#0A2E2C;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(10,46,44,.28);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.carregando-toast.show{opacity:1;transform:translate(-50%,0)}
+.carregando-toast .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.3);border-top-color:#5EEAD4;border-radius:50%;animation:girar .8s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.carregando-toast .spin{animation-duration:2.4s}}
+.dia-sel{display:flex;flex-direction:column;gap:3px}
+.dia-sel label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.8);font-weight:700}
+.dia-sel select{min-height:38px;min-width:150px;border-radius:5px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;font-weight:600;padding:0 10px;cursor:pointer}
+.dia-sel select option{color:#0A2E2C}
+.btn-todos:disabled{opacity:.6;cursor:wait}
 .empty-state{
   max-width:560px;margin:28px auto;text-align:center;padding:0;
 }
@@ -231,27 +247,16 @@ td.left .pt{margin:0}
     </div>
     <span class="spacer"></span>
     <div class="header-actions">
-      <div class="drops">
-        <button type="button" class="btn-todos" id="btnTodos" title="Selecione Viagens do Dia, Eventos, Cartões Mariana, Santa Bárbara e Compartilhados (o sistema identifica qual é qual)">⇪ Carregar planilhas</button>
-        <input type="file" id="fileTodos" accept=".xlsx,.xls,.csv" multiple style="display:none">
-        <button type="button" class="btn-limpar" id="btnLimpar" title="Remove tudo o que foi carregado, pra subir as planilhas de outro dia">Limpar dados</button>
-      </div>
-      <div class="stamp-block" id="statusBlock">
-        <label class="chk"><input type="checkbox" id="chkV" disabled><span class="box"></span><span class="lbl">Viagens do Dia</span></label>
-        <label class="chk"><input type="checkbox" id="chkE" disabled><span class="box"></span><span class="lbl">Eventos</span></label>
-        <label class="chk"><input type="checkbox" id="chkP1" disabled><span class="box"></span><span class="lbl">Cartões · Mariana</span></label>
-        <label class="chk"><input type="checkbox" id="chkP2" disabled><span class="box"></span><span class="lbl">Cartões · Santa Bárbara</span></label>
-        <label class="chk"><input type="checkbox" id="chkP3" disabled><span class="box"></span><span class="lbl">Cartões · Compartilhados</span></label>
-        <div class="stamp-date">Data do relatório: <b id="stamp">—</b></div>
-      </div>
     </div>
   </div>
 </header>
 
+<div class="carregando-toast" id="toastCarregando" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="toastTxt">Carregando…</span></div>
 <div class="wrap">
+  <div class="dias-bar" id="diasBar" role="group" aria-label="Dia do relatório"><span class="dias-lbl">Dia</span></div>
   <div id="msg"></div>
   <div class="empty-state" id="emptyState">
-    <p>Aguardando carregamento das planilhas <b>Viagens do Dia</b>, <b>Eventos</b>, <b>Cartões Mariana</b>, <b>Cartões Santa Bárbara</b> e <b>Cartões Compartilhados</b>.</p>
+    <p id="emptyTxt">Carregando os dados de pontualidade…</p>
   </div>
 
   <div class="toolbar" id="toolbar" style="display:none">
@@ -280,8 +285,8 @@ td.left .pt{margin:0}
 
   <div class="kpis" id="kpis" style="display:none"></div>
   <div class="passenger-legend" id="passengerLegend" style="display:none" aria-label="Legenda dos indicadores de passageiros">
-    <div class="legend-item" title="Conta cada RFID apenas uma vez. A janela começa 10 minutos antes do H.Real e segue até a saída da pontualidade. Nas viagens de volta, novos RFID ainda entram por até 10 minutos após a saída da pontualidade."><span id="legTotal"></span><span><b>Embarques únicos</b> · 1 por RFID</span></div>
-    <div class="legend-item" title="IDA: passageiros a bordo na chegada à pontualidade. VOLTA: passageiros a bordo na saída da pontualidade, somando apenas novos RFID detectados na tolerância de 10 minutos após a saída."><span id="legPont"></span><span><b>Referência na pontualidade</b> · regra muda por sentido</span></div>
+    <div class="legend-item" title="Cartões diferentes lidos na viagem, de 10 min antes da partida até o fim da viagem. Cada cartão conta uma vez."><span id="legTotal"></span><span><b>Azul</b> · total de embarques da viagem</span></div>
+    <div class="legend-item" title="IDA: quem estava no ônibus ao chegar à pontualidade. VOLTA: quem estava a bordo ao sair da pontualidade, mais quem embarcou nos 10 min seguintes."><span id="legPont"></span><span><b>Verde</b> · a bordo até a pontualidade</span></div>
   </div>
   <div class="tablewrap" id="tablewrap" style="display:none"><table id="tbl">
     <colgroup>
@@ -913,241 +918,97 @@ if(typeof module!=='undefined'&&module.exports){module.exports={soHora:soHora,ju
 <!-- ============ CORE:END ============ -->
 
 <script>
-var DADOS={viagens:null,eventos:null,nomeV:'',nomeE:'',passagens1:null,passagens2:null,passagens3:null,nomeP1:'',nomeP2:'',nomeP3:''};
+/* ====== CONFIGURAÇÃO: URL do App da Web do Apps Script (PainelPontualidade.gs) ====== */
+var API_URL='https://script.google.com/macros/s/AKfycbxtUcEQfa6eDElSc7brz6RPHxLVFtSTgXOeVqCcopLt3zO3to-yrlxkS1iBrvxEHb3ZxA/exec';
+/* ==================================================================================== */
 var RESULTADO=[];
 var ORDEM={col:'real0',dir:1};
-var PADRAO={toleranciaEvento:5,toleranciaInicio:10,toleranciaPosPont:10}; // geofence 5 min; RFID -10 min e VOLTA +10 min
 var FILTROS={q:'',grupo:'',card:'todos'};
+var DIA_ATUAL='';
 
 function $(id){return document.getElementById(id)}
 function msg(txt,erro){
   $('msg').innerHTML = txt? '<div class="'+(erro?'err':'note')+'">'+txt+'</div>' : '';
 }
+/* "2026-12-14 06:35" -> Date (hora local) */
+function dtLocal(s){
+  var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  return m? new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],0) : null;
+}
+function diaBR(d){ var p=String(d||'').split('-'); return p.length===3? p[2]+'/'+p[1]+'/'+p[0] : (d||''); }
+var DIAS_SEMANA=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function rotuloDia(d,n){
+  var p=d.split('-'), dt=new Date(+p[0],+p[1]-1,+p[2]);
+  return diaBR(d)+' · '+DIAS_SEMANA[dt.getDay()]+(n!=null?' · '+n+' viagens':'');
+}
+function dataRelatorioTxt(){ return DIA_ATUAL? diaBR(DIA_ATUAL) : 'não identificada'; }
 
-/* leitura de arquivo */
-function lerArquivo(file,cb){
-  var fr=new FileReader();
-  fr.onload=function(e){
-    try{
-      var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'}); // serial cru: a conversão de data é feita em parseData, sem depender do fuso do navegador
-      var ws=wb.Sheets[wb.SheetNames[0]];
-      var matriz=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true});
-      var linhas=linhasComCabecalhoAuto(matriz); // localiza a linha de cabeçalho mesmo quando há título/relatório acima dela
-      cb(null,linhas);
-    }catch(err){cb(err)}
+/* converte uma linha da base (aba Pontualidade) no formato que a tela já usa */
+function montarResultado(campos,linha){
+  var I={}; campos.forEach(function(c,i){I[c]=i;});
+  var g=function(c){ var v=linha[I[c]]; return v==null?'':v; };
+  var num=function(c){ var v=g(c); return v===''?null:Number(v); };
+  var viagem={
+    id:g('id'), carro:g('carro'), carroN:normFrota(g('carro')), motorista:g('motorista'), operadora:g('operadora'),
+    grupo:g('grupo'), linha:g('linha'), itinerario:g('itinerario'), tipo:g('tipo'),
+    ponto0:g('ponto0'), prog0:dtLocal(g('prog0')), real0:dtLocal(g('real0')), res0:g('res0'),
+    ponto1:g('ponto1'), prog1:dtLocal(g('prog1')), real1:dtLocal(g('real1')), fim:dtLocal(g('fim'))||dtLocal(g('real1')), res1:g('res1'),
+    obs:g('obs'), placa:g('placa')
   };
-  fr.onerror=function(){cb(new Error('Não foi possível ler o arquivo.'))};
-  fr.readAsArrayBuffer(file);
+  var ponto=null;
+  if(g('pont_hora')){
+    var dt=dtLocal(g('pont_hora'));
+    ponto={ dt:dt, ts:dt?dt.getTime():null, dtBruto:dtLocal(g('pont_bruto')), ajustado:String(g('pont_ajustado'))==='1',
+      tipo:g('pont_tipo'), ponto:g('pont_ponto'), zona:g('pont_ponto')+(g('pont_zona')?' ['+g('pont_zona')+']':''),
+      chapa:g('pont_chapa')||g('placa'), motorista:g('pont_motorista') };
+  }
+  var ji=dtLocal(g('janela_ini')), jf=dtLocal(g('janela_fim')), jr=dtLocal(g('janela_ref'));
+  return {
+    viagem:viagem, ponto:ponto, sentido:g('sentido')||sentidoViagem(viagem.tipo),
+    divergeMotorista:!!ponto && String(g('diverge_motorista'))==='1',
+    passTransportados:num('pass_total'), passPontualidade:num('pass_pont'), extraPosPont:num('extra_pos_pont')||0,
+    janelaRFID:(ji&&jf)?{inicio:ji.getTime(),fim:jf.getTime(),referencia:jr?jr.getTime():null}:null
+  };
 }
 
-function registrarDrop(idDrop,idInput,alvo){
-  var d=$(idDrop), inp=$(idInput);
-  ['dragenter','dragover'].forEach(function(ev){d.addEventListener(ev,function(e){e.preventDefault();d.classList.add('over')})});
-  ['dragleave','drop'].forEach(function(ev){d.addEventListener(ev,function(e){e.preventDefault();d.classList.remove('over')})});
-  d.addEventListener('drop',function(e){ if(e.dataTransfer.files[0]) receber(e.dataTransfer.files[0],alvo,d); });
-  inp.addEventListener('change',function(){ if(inp.files[0]) receber(inp.files[0],alvo,d); });
-}
-function aplicarLinhas(alvo,linhas,nomeArquivo){
-  if(alvo==='viagens'){
-    DADOS.viagens=prepararViagens(linhas); DADOS.nomeV=nomeArquivo;
-    $('chkV').checked=true;
-    atualizarCarimbo();
-  }else if(alvo==='eventos'){
-    DADOS.eventos=prepararEventos(linhas); DADOS.nomeE=nomeArquivo;
-    DADOS.eventos._linhas=linhas.length;
-    DADOS.eventos._colunas=linhas.length?Object.keys(linhas[0]):[];
-    $('chkE').checked=true;
-    atualizarCarimbo();
-  }else if(alvo==='passagens1'){
-    DADOS.passagens1=prepararPassagens(linhas,'Mariana'); DADOS.nomeP1=nomeArquivo;
-    $('chkP1').checked=true;
-  }else if(alvo==='passagens2'){
-    DADOS.passagens2=prepararPassagens(linhas,'Santa Bárbara'); DADOS.nomeP2=nomeArquivo;
-    $('chkP2').checked=true;
-  }else if(alvo==='passagens3'){
-    DADOS.passagens3=prepararPassagens(linhas,'Compartilhados'); DADOS.nomeP3=nomeArquivo;
-    $('chkP3').checked=true;
-  }
-}
-/* carimbo do topo: data das viagens; se as viagens vierem só com horário, ancora pela data dos eventos */
-function dataMaisFrequente(lista,getD){
-  var contagem={}, exemplo={};
-  (lista||[]).forEach(function(x){
-    var d=getD(x); if(!d) return;
-    var k=ddmm(d); contagem[k]=(contagem[k]||0)+1; exemplo[k]=d;
-  });
-  var melhor=null,max=-1;
-  for(var k in contagem){ if(contagem[k]>max){ max=contagem[k]; melhor=k; } }
-  return melhor?exemplo[melhor]:null;
-}
-function atualizarCarimbo(){
-  if(DADOS.viagens && DADOS.eventos){
-    var ref=dataMaisFrequente(DADOS.eventos,function(e){return e.dt});
-    if(ref) ancorarViagens(DADOS.viagens,ref);
-  }
-  $('stamp').textContent=dataDoRelatorio(DADOS.viagens)||'—';
-}
-/* data do relatório = data mais frequente entre as viagens carregadas (não a data de hoje) */
-function dataDoRelatorio(viagens){
-  var contagem={};
-  (viagens||[]).forEach(function(v){
-    var d=v.real0||v.prog0||v.real1||v.fim;
-    if(!d) return;
-    var chave=ddmm(d);
-    contagem[chave]=(contagem[chave]||0)+1;
-  });
-  var melhor=null,max=-1;
-  for(var k in contagem){ if(contagem[k]>max){ max=contagem[k]; melhor=k; } }
-  return melhor;
-}
-function receber(file,alvo,elDrop){
-  lerArquivo(file,function(err,linhas){
-    if(err){ msg('Falha ao ler <b>'+file.name+'</b>: '+err.message,true); return; }
-    if(!linhas.length){ msg('A planilha <b>'+file.name+'</b> está vazia ou não foi possível localizar o cabeçalho de colunas.',true); return; }
-    var tipo=tipoPlanilha(Object.keys(linhas[0])) || alvo;
-    if((alvo==='viagens'||alvo==='eventos') && tipo!==alvo && (tipo==='viagens'||tipo==='eventos')){
-      // arquivo trocado de lugar entre viagens/eventos: encaixa no lugar certo
-      alvo=tipo;
+/* busca o dia na base (Apps Script) e desenha a tela */
+function carregarDia(dia){
+  $('diasBar').classList.add('carregando');
+  $('toastTxt').textContent=dia?'Carregando dados de '+diaBR(dia)+'…':'Carregando dados de pontualidade…';
+  $('toastCarregando').classList.add('show');
+  msg('');
+  var url=API_URL+(dia?'?dia='+encodeURIComponent(dia):'');
+  fetch(url,{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok) throw new Error(j.erro||'a base respondeu com erro');
+    $('diasBar').innerHTML='<span class="dias-lbl">Dia</span>'+((j.dias||[]).map(function(d){
+      var on=d.dia===j.dia;
+      return '<button type="button" class="dia-chip'+(on?' on':'')+'" data-dia="'+esc(d.dia)+'" aria-pressed="'+on+'">'+esc(diaBR(d.dia))+'</button>';
+    }).join('') || '<span class="dias-lbl" style="font-weight:600">Sem dias na base</span>');
+    DIA_ATUAL=j.dia||'';
+    RESULTADO=(j.linhas||[]).map(function(l){return montarResultado(j.campos,l);});
+    if(!RESULTADO.length){
+      $('emptyState').style.display='block';
+      $('emptyTxt').textContent='Nenhuma viagem na base para este dia.';
+      ['toolbar','bar','kpis','passengerLegend','tablewrap'].forEach(function(id){ $(id).style.display='none'; });
+      return;
     }
-    aplicarLinhas(alvo,linhas,file.name);
-    var avisos=(DADOS.viagens&&DADOS.eventos) ? processar() : diagnosticoPlanilhas();
-    msg(avisos.join('<br><br>'), avisos.length>0);
-  });
-}
-/* botão "carregar tudo de uma vez": detecta o tipo de cada planilha pelo conteúdo
-   e encaixa automaticamente nos slots certos (viagens/eventos/Mariana/Santa Bárbara/Compartilhados) */
-function slotPassagensPorNome(nomeArquivo){
-  var n=normTexto(nomeArquivo||'');
-  if(n.indexOf('MARIANA')>=0) return 'passagens1';
-  if(n.indexOf('SANTA BARBARA')>=0 || n.indexOf('SANTA BARB')>=0) return 'passagens2';
-  if(n.indexOf('COMPARTILH')>=0 || n.indexOf('COMPART')>=0) return 'passagens3';
-  return '';
-}
-function primeiroSlotPassagensLivre(){
-  if(!DADOS.passagens1) return 'passagens1';
-  if(!DADOS.passagens2) return 'passagens2';
-  if(!DADOS.passagens3) return 'passagens3';
-  return '';
-}
-function receberMultiplos(fileList){
-  var arquivos=Array.prototype.slice.call(fileList);
-  if(!arquivos.length) return;
-  var pendentes=arquivos.length, erros=[];
-  arquivos.forEach(function(file){
-    lerArquivo(file,function(err,linhas){
-      pendentes--;
-      if(err){ erros.push(file.name+': '+err.message); }
-      else if(!linhas.length){ erros.push(file.name+': planilha vazia ou cabeçalho não encontrado'); }
-      else{
-        var tipo=tipoPlanilha(Object.keys(linhas[0]));
-        if(tipo==='viagens'||tipo==='eventos'){
-          aplicarLinhas(tipo,linhas,file.name);
-        }else if(tipo==='passagens'){
-          var slot=slotPassagensPorNome(file.name) || primeiroSlotPassagensLivre();
-          if(slot){
-            aplicarLinhas(slot,linhas,file.name);
-          }else{
-            erros.push(file.name+': já existem três planilhas de cartões carregadas (Mariana, Santa Bárbara e Compartilhados)');
-          }
-        }else{
-          erros.push(file.name+': não foi possível identificar o tipo da planilha (viagens, eventos ou cartões)');
-        }
-      }
-      if(pendentes===0){
-        var avisos=[];
-        if(DADOS.viagens&&DADOS.eventos) avisos=processar(); else avisos=diagnosticoPlanilhas();
-        var tudo=erros.concat(avisos);
-        msg(tudo.join('<br><br>'), tudo.length>0);
-      }
-    });
-  });
-}
-function passagensCombinadas(){
-  return (DADOS.passagens1||[]).concat(DADOS.passagens2||[],DADOS.passagens3||[]);
+    popularGrupos();
+    ligarFiltros();
+    $('emptyState').style.display='none';
+    $('toolbar').style.display='flex';
+    $('bar').style.display='flex';
+    $('kpis').style.display='grid';
+    $('passengerLegend').style.display='flex';
+    $('legTotal').innerHTML=iconeCartao('#38BDF8');
+    $('legPont').innerHTML=iconeCartao('#22C55E');
+    $('tablewrap').style.display='block';
+    desenhar();
+  }).catch(function(e){
+    msg('Não foi possível carregar os dados: '+esc(e.message)+'. Confira a API_URL no início do script e se o App da Web está implantado com acesso "Qualquer pessoa".',true);
+    $('emptyTxt').textContent='Sem dados para exibir.';
+  }).then(function(){ $('diasBar').classList.remove('carregando'); $('toastCarregando').classList.remove('show'); });
 }
 
-function processar(){
-  atualizarCarimbo();
-  RESULTADO=cruzar(DADOS.viagens,DADOS.eventos,PADRAO);
-  var passagens=passagensCombinadas();
-  calcularPassageiros(RESULTADO,passagens,PADRAO);
-  var avisos=avisarDivergenciaDeData();
-  popularGrupos();
-  ligarFiltros();
-  $('emptyState').style.display='none';
-  $('toolbar').style.display='flex';
-  $('bar').style.display='flex';
-  $('kpis').style.display='grid';
-  $('passengerLegend').style.display='flex';
-  $('legTotal').innerHTML=iconeCartao('#38BDF8');
-  $('legPont').innerHTML=iconeCartao('#22C55E');
-  $('tablewrap').style.display='block';
-  desenhar();
-  return avisos;
-}
-/* aviso quando alguma planilha carregada (eventos ou cartões) tem data diferente das viagens —
-   sinaliza qual planilha especificamente está com a data errada, pra facilitar a correção */
-function intervaloTs(lista,getTs){
-  var min=Infinity,max=-Infinity;
-  (lista||[]).forEach(function(item){
-    var t=getTs(item);
-    if(t==null) return;
-    if(t<min) min=t; if(t>max) max=t;
-  });
-  return min===Infinity ? null : {min:min,max:max};
-}
-/* diagnóstico: explica na tela por que a data/pontualidade não apareceu, mostrando o que veio na planilha */
-function diagnosticoPlanilhas(){
-  var av=[];
-  var V=DADOS.viagens;
-  if(V && V.length){
-    var comData=V.filter(function(v){return v.real0||v.prog0;}).length;
-    var comReal=V.filter(function(v){return v.real0;}).length;
-    var mapa=V._mapa||{};
-    if(!comData){
-      var amostra=[];
-      var cols=[mapa.prog0,mapa.real0,mapa.fim];
-      av.push('<b>Viagens</b>'+(DADOS.nomeV?' ("'+esc(DADOS.nomeV)+'")':'')+': não consegui ler nenhuma data/hora de partida, por isso a data do relatório e a pontualidade não aparecem.'+
-        '<br>Coluna H.Prog: <b>'+esc(mapa.prog0||'não encontrada')+'</b> · H.Real: <b>'+esc(mapa.real0||'não encontrada')+'</b> · H.Final: <b>'+esc(mapa.fim||'não encontrada')+'</b>'+
-        (V._semData?'<br>A planilha traz só o horário (sem data) e não há coluna de data — carregue também a planilha de <b>Eventos</b> que a data é puxada dela.':'')+
-        '<br><span style="opacity:.8">Colunas recebidas: '+esc((V._colunas||[]).join(' | '))+'</span>');
-    }else if(!comReal){
-      av.push('<b>Viagens</b>: nenhuma viagem tem <b>H.Real</b> de partida preenchido (coluna "'+esc(mapa.real0||'não encontrada')+'"). Sem H.Real não há como cruzar com os eventos de pontualidade.');
-    }
-  }
-  var E=DADOS.eventos;
-  if(E && E._linhas && !E.length){
-    av.push('<b>Eventos</b>'+(DADOS.nomeE?' ("'+esc(DADOS.nomeE)+'")':'')+': '+E._linhas+' linhas lidas, mas nenhum evento de <b>PONTUALIDADE</b> com data válida. Confira se é o relatório de eventos certo (coluna Zona/Ponto com "PONTUALIDADE" e coluna "Recebida em").'+
-      '<br><span style="opacity:.8">Colunas recebidas: '+esc((E._colunas||[]).join(' | '))+'</span>');
-  }
-  return av;
-}
-function avisarDivergenciaDeData(){
-  var diag=diagnosticoPlanilhas();
-  if(diag.length) return diag;
-  if(!DADOS.viagens||!DADOS.viagens.length) return [];
-  var intV=intervaloTs(DADOS.viagens,function(v){return v.real0?v.real0.getTime():(v.prog0?v.prog0.getTime():null)});
-  if(!intV) return [];
-  function faixaTxt(i){ return ddmm(new Date(i.min))+(i.min!==i.max?' a '+ddmm(new Date(i.max)):''); }
-  var problemas=[];
-  function checar(rotulo,nomeArquivo,lista,getTs){
-    if(!lista||!lista.length) return;
-    var intX=intervaloTs(lista,getTs);
-    if(!intX) return;
-    var sobrepoe = intX.min<=intV.max && intX.max>=intV.min;
-    if(!sobrepoe){
-      problemas.push('<b>'+rotulo+'</b>'+(nomeArquivo?' ("'+nomeArquivo+'")':'')+': '+faixaTxt(intX));
-    }
-  }
-  checar('Eventos',DADOS.nomeE,DADOS.eventos,function(e){return e.ts});
-  checar('Cartões · Mariana',DADOS.nomeP1,DADOS.passagens1,function(p){return p.ts});
-  checar('Cartões · Santa Bárbara',DADOS.nomeP2,DADOS.passagens2,function(p){return p.ts});
-  checar('Cartões · Compartilhados',DADOS.nomeP3,DADOS.passagens3,function(p){return p.ts});
-  if(problemas.length){
-    return ['A planilha de <b>Viagens</b> está com data '+faixaTxt(intV)+'. As planilhas abaixo parecem ser de outro dia — confira se subiu o arquivo certo:<br>• '+problemas.join('<br>• ')];
-  }
-  return [];
-}
 function popularGrupos(){
   var sel=$('filterGrupo');
   var atual=FILTROS.grupo||'';
@@ -1228,8 +1089,8 @@ var COLUNAS=[
   {k:'phora',    r:'H.Pontualidade', g:2, left:false, get:function(r){return r.ponto?r.ponto.ts:null}},
   {k:'fim',      r:'H.Real',     g:2, left:false, get:function(r){return r.viagem.fim}},
   {k:'res1',     r:'Situação',   g:2, left:false, get:function(r){return r.viagem.res1}},
-  {k:'passTotal',r:'<span class="colicon" title="Embarques únicos: cada RFID é contado apenas uma vez na janela operacional da viagem">'+iconeCartao('#38BDF8')+'</span>', g:3, left:false, get:function(r){return r.passTransportados}},
-  {k:'passPont', r:'<span class="colicon" title="IDA: a bordo na chegada à pontualidade. VOLTA: a bordo na saída, com proteção de +10 min apenas para novos RFID">'+iconeCartao('#22C55E')+'</span>', g:3, left:false, get:function(r){return r.passPontualidade}},
+  {k:'passTotal',r:'<span class="colicon" title="Azul: total de embarques da viagem (cada cartão conta uma vez)">'+iconeCartao('#38BDF8')+'</span>', g:3, left:false, get:function(r){return r.passTransportados}},
+  {k:'passPont', r:'<span class="colicon" title="Verde: a bordo até a pontualidade (ida: na chegada · volta: na saída)">'+iconeCartao('#22C55E')+'</span>', g:3, left:false, get:function(r){return r.passPontualidade}},
   {k:'obs',      r:'Observação', g:4, left:true,  get:function(r){return r.viagem.obs}}
 ];
 var GRUPOS=[{r:'Viagem',n:6},{r:'Partida',n:4},{r:'Chegada',n:5},{r:'Passageiros',n:2},{r:'Observação',n:1}];
@@ -1298,7 +1159,7 @@ function desenhar(){
       var v=r.viagem, p=r.ponto;
       html.push('<tr class="'+(p?'':'no-hit')+'">'+
         td('<span class="mono">'+esc(v.id!=null?v.id:'—')+'</span>')+
-        tdL(esc(v.carro)+'<span class="pt">'+esc(p?p.chapa:'')+'</span>')+
+        tdL(esc(v.carro)+'<span class="pt">'+esc(p?p.chapa:(v.placa||''))+'</span>')+
         tdW(esc(v.motorista)+(r.divergeMotorista?' <span class="pill p-warn" title="Evento registrado com '+esc(p.motorista)+'">≠</span>':''))+
         tdL(esc(v.grupo))+
         tdL(esc(v.linha))+
@@ -1332,23 +1193,20 @@ function tituloHoraPont(r){
 function hhmmTs(ts){return ts==null?'—':hhmm(new Date(ts));}
 function tituloPassTotal(r){
   var j=r.janelaRFID||{};
-  var txt='Embarques únicos: '+(r.passTransportados==null?'—':r.passTransportados);
-  if(j.inicio!=null && j.fim!=null) txt+=' | Janela RFID: '+hhmmTs(j.inicio)+' até '+hhmmTs(j.fim);
-  if((r.sentido||sentidoViagem(r.viagem.tipo))==='volta') txt+=' | inclui proteção de +10 min após a saída da pontualidade para novos RFID';
-  else txt+=' | começa 10 min antes do H.Real e inclui embarques enquanto o veículo permanece na pontualidade';
+  var txt='Total de embarques da viagem: '+(r.passTransportados==null?'—':r.passTransportados)+' cartões diferentes';
+  if(j.inicio!=null && j.fim!=null) txt+=' | Janela: '+hhmmTs(j.inicio)+' até '+hhmmTs(j.fim);
   return txt;
 }
 function tituloPassPont(r){
   var sentido=r.sentido||sentidoViagem(r.viagem.tipo), j=r.janelaRFID||{};
   if(sentido==='volta'){
-    var txt='VOLTA · passageiros considerados a bordo na saída da pontualidade';
+    var txt='VOLTA · a bordo na saída da pontualidade';
     if(j.referencia!=null) txt+=' ('+hhmmTs(j.referencia)+')';
-    if(r.extraPosPont) txt+=' | +'+r.extraPosPont+' novo'+(r.extraPosPont===1?' RFID':'s RFID')+' na proteção de 10 min';
+    if(r.extraPosPont) txt+=' | +'+r.extraPosPont+' embarque'+(r.extraPosPont===1?'':'s')+' nos 10 min seguintes';
     return txt;
   }
-  var txt2='IDA · passageiros que chegaram a bordo na pontualidade';
-  if(j.referencia!=null) txt2+=' ('+hhmmTs(j.referencia)+')';
-  txt2+=' | embarques feitos depois da chegada, enquanto o veículo está parado no ponto, entram somente no azul';
+  var txt2='IDA · a bordo na chegada à pontualidade';
+  if(j.referencia!=null) txt2+=' (antes de '+hhmmTs(j.referencia)+')';
   return txt2;
 }
 
@@ -1385,7 +1243,7 @@ async function exportarExcel(){
   var totalCols=grupos.reduce(function(s,g){return s+g.cols},0);
 
   // título com a data do relatório (identificada a partir da planilha de viagens, não a data de hoje)
-  var dataRel=dataDoRelatorio(DADOS.viagens)||'não identificada';
+  var dataRel=dataRelatorioTxt()||'não identificada';
   ws.mergeCells(1,1,1,totalCols);
   var tit=ws.getCell(1,1);
   tit.value='RELATÓRIO DE PONTUALIDADE DE VIAGENS  —  DATA: '+dataRel;
@@ -1397,7 +1255,7 @@ async function exportarExcel(){
   var headers=['ID Viagem','Carro','Placa','Motorista','Grupo','Linha','Viagem','Tipo','Data',
     'Ponto','H.Prog','H.Real','Situação',
     'Ponto','H.Prog','H.Pontualidade','H.Real','Situação',
-    'Ponto de pontualidade','Embarques Únicos','A bordo Pontualidade','Observação'];
+    'Ponto de pontualidade','Embarques da viagem','A bordo na pontualidade','Observação'];
   var esquerda={9:1,10:1,4:1,7:1,14:1,19:1,22:1}; // colunas (1-based) com texto mais longo: alinhadas à esquerda
 
   var col=1;
@@ -1437,7 +1295,7 @@ async function exportarExcel(){
   linhas.forEach(function(r,idx){
     var v=r.viagem,p=r.ponto;
     var rowIdx=idx+4;
-    var vals=[v.id!=null?v.id:'',v.carro,p?p.chapa:'',v.motorista,v.grupo,v.linha,v.itinerario,v.tipo,
+    var vals=[v.id!=null?v.id:'',v.carro,p?p.chapa:(v.placa||''),v.motorista,v.grupo,v.linha,v.itinerario,v.tipo,
       v.real0?ddmm(v.real0):(v.prog0?ddmm(v.prog0):''),
       v.ponto0,v.prog0?hhmm(v.prog0):'',v.real0?hhmm(v.real0):'',resumoStatus(v.res0),
       v.ponto1,v.prog1?hhmm(v.prog1):'',p?hhmm(p.dt):'',v.fim?hhmm(v.fim):'',resumoStatus(v.res1),
@@ -1476,33 +1334,10 @@ function baixar(blob,nome){
   setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
 }
 
+
 /* eventos de UI */
-$('fileTodos').addEventListener('change',function(){ if(this.files.length) receberMultiplos(this.files); this.value=''; });
-$('btnTodos').addEventListener('click',function(){ $('fileTodos').click(); });
-$('btnLimpar').addEventListener('click',function(){
-  if(!DADOS.viagens&&!DADOS.eventos&&!DADOS.passagens1&&!DADOS.passagens2&&!DADOS.passagens3) return;
-  if(!confirm('Isso vai apagar todas as planilhas carregadas (viagens, eventos e cartões) pra você subir os dados de outro dia. Continuar?')) return;
-  limparTudo();
-});
-function limparTudo(){
-  DADOS={viagens:null,eventos:null,nomeV:'',nomeE:'',passagens1:null,passagens2:null,passagens3:null,nomeP1:'',nomeP2:'',nomeP3:''};
-  RESULTADO=[];
-  FILTROS.q=''; FILTROS.grupo=''; FILTROS.card='todos';
-  ['chkV','chkE','chkP1','chkP2','chkP3'].forEach(function(id){ $(id).checked=false; });
-  $('stamp').textContent='—';
-  $('search').value='';
-  $('filterGrupo').innerHTML='<option value="">Todos</option>';
-  $('toolbar').style.display='none';
-  $('bar').style.display='none';
-  $('kpis').style.display='none';
-  $('kpis').innerHTML='';
-  $('passengerLegend').style.display='none';
-  $('tablewrap').style.display='none';
-  var tb=document.querySelector('#tbl tbody'); if(tb) tb.innerHTML='';
-  $('emptyState').style.display='block';
-  msg('');
-}
-$('stamp').textContent='—';
+$('diasBar').addEventListener('click',function(e){ var b=e.target.closest('.dia-chip'); if(b && !b.classList.contains('on') && !this.classList.contains('carregando')){ this.querySelectorAll('.dia-chip.on').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); carregarDia(b.dataset.dia); } });
+carregarDia('');
 </script>
 </body>
 </html>
