@@ -132,6 +132,24 @@ td { font-variant-numeric: tabular-nums; }
   .campo label { font: 600 13px 'Exo 2', sans-serif; color: #fff; line-height: 1.2; }
   .campo select, .campo input { appearance: none; -webkit-appearance: none; background: transparent; border: 0; padding: 0 22px 0 0; font-size: 13.5px; color: var(--ink2); width: 100%; min-height: 22px; outline: none; }
   .campo select option { background: #0A2850; color: var(--ink); }
+  .bper { appearance: none; background: transparent; border: 0; padding: 0 22px 0 0; font-size: 13.5px; color: #fff; font-weight: 600; text-align: left; width: 100%; min-height: 22px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* calendário do período */
+  .cal { position: fixed; z-index: 3000; display: none; width: 300px; padding: 12px; border-radius: 12px; background: #06203F; border: 1px solid rgba(90,215,255,.55); box-shadow: 0 16px 40px rgba(0,0,0,.6), 0 0 18px rgba(30,190,240,.2); }
+  .cal.on { display: block; }
+  .cal .rap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .cal .rap button { flex: 1 1 auto; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(90,215,255,.35); background: rgba(2,14,38,.8); color: #fff; font: 600 12.5px 'Exo 2', sans-serif; cursor: pointer; }
+  .cal .rap button.on { background: #22D3EE; color: #03202A; border-color: #22D3EE; }
+  .cal .nav { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 8px; font: 700 14px 'Exo 2', sans-serif; color: #fff; text-transform: capitalize; }
+  .cal .nav button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(90,215,255,.35); background: rgba(2,14,38,.8); color: #fff; cursor: pointer; font-size: 16px; }
+  .cal .nav button:disabled { opacity: .3; cursor: default; }
+  .cal .gr { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .cal .gr b { font: 600 11px 'Exo 2', sans-serif; color: var(--ink3); padding: 2px 0; text-transform: uppercase; }
+  .cal .gr button { height: 32px; border-radius: 7px; border: 0; background: rgba(34,211,238,.08); color: #fff; font: 600 13px 'Exo 2', sans-serif; cursor: pointer; }
+  .cal .gr button:hover { background: rgba(34,211,238,.25); }
+  .cal .gr button:disabled { background: none; color: rgba(180,205,230,.3); cursor: default; }
+  .cal .gr button.fds { color: #9FD8F0; } .cal .gr button.on { background: #22D3EE; color: #03202A; box-shadow: 0 0 10px rgba(34,211,238,.6); }
+  .cal .gr button.mes { background: rgba(34,211,238,.18); }
+  .cal .dica { margin-top: 8px; font-size: 11.5px; color: var(--ink3); }
   .campo .seta { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #fff; pointer-events: none; }
   .btA-x { display: flex; align-items: center; gap: 8px; background: var(--neon); color: #031A3A; border: 0; border-radius: 8px; padding: 0 22px; font: 700 15px 'Exo 2', sans-serif; min-height: 52px; box-shadow: 0 0 18px rgba(34,211,238,.4); }
   .btL { display: flex; align-items: center; gap: 8px; background: transparent; color: #fff; border: 1px solid #2B5E8C; border-radius: 8px; padding: 0 18px; font: 600 14px 'Exo 2', sans-serif; min-height: 52px; }
@@ -148,7 +166,8 @@ td { font-variant-numeric: tabular-nums; }
     <div class="campo"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><label for="fMot">Motorista</label><input id="fMot" placeholder="Digite o nome" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sMot"><svg class="ic seta" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></div>
     <div class="campo"><svg class="ic" viewBox="0 0 24 24"><path d="M5 17h14V8a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3Z"/><path d="M5 12h14M7 17v2.5M17 17v2.5"/></svg><label for="fVei">Veículo</label><select id="fVei"><option value="">Todos os veículos</option></select><svg class="ic seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
     <div class="campo"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></svg><label for="fEv">Eventos</label><select id="fEv"><option value="">Todos os eventos</option></select><svg class="ic seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
-    <div class="campo"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><label for="fPer">Período</label><select id="fPer"></select><svg class="ic seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="campo"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><label for="bPer">Período</label><button type="button" id="bPer" class="bper" aria-haspopup="dialog" aria-expanded="false"></button><select id="fPer" hidden></select><svg class="ic seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+  <div class="cal" id="cal" role="dialog" aria-label="Escolher período"></div>
   </div>
   <div class="sug" id="sMot" role="listbox"></div>
 
@@ -178,7 +197,13 @@ td { font-variant-numeric: tabular-nums; }
   .lado { display: grid; grid-template-rows: auto 1fr; gap: 14px; }
   .lado > section:last-child { display: flex; flex-direction: column; }
   .lado > section:last-child .rosca { flex: 1; align-content: center; }
-  .meio > section:first-child { display: flex; flex-direction: column; } .meio > section:first-child #mapa { flex: 1; height: auto; min-height: 500px; }
+  /* alturas padrão: em cada linha os cards têm a mesma altura */
+  .meio > section:first-child #mapa { height: 400px; }
+  .meio > section:last-child { display: flex; flex-direction: column; } .meio > section:last-child .rk { flex: 1; justify-content: space-around; }
+  .linha2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr); gap: 14px; margin-bottom: 14px; }
+  .linha2 > section { display: flex; flex-direction: column; min-width: 0; }
+  .rk10 .lin { padding-top: 5px !important; padding-bottom: 5px !important; }
+  @media (max-width: 1100px) { .linha2 { grid-template-columns: minmax(0, 1fr); } }
   #mapa { height: 500px; border-radius: 10px; background: #04163A; border: 1px solid var(--linha); position: relative; }
   .leaflet-container { background: #04163A; font-family: 'Plus Jakarta Sans', sans-serif; }
   .osm-escuro { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.35); }
@@ -200,15 +225,15 @@ td { font-variant-numeric: tabular-nums; }
   #evol svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .rosca { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 18px; align-items: center; }
   /* tipos: rosca com as duas categorias + todos os tipos em lista */
-  .tipos { display: flex; flex-direction: column; gap: 10px; }
-  .tipos .ladoR { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .tipos { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .tipos .ladoR { display: flex; flex-direction: column; gap: 8px; }
   .tipos svg { width: 100%; } .tipos svg text { font-family: 'Exo 2', sans-serif; }
   .tipos .rl { display: flex; flex-direction: column; gap: 6px; }
-  .tipos .rl button { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 8px; border-radius: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink2); text-align: left; }
+  .tipos .rl button { display: flex; align-items: center; gap: 5px; background: none; border: 0; padding: 3px 2px; border-radius: 6px; font-size: 11.5px; font-weight: 600; color: var(--ink2); text-align: left; }
   .tipos .rl button.on, .tipos .rl button:hover { background: rgba(34,211,238,.08); color: #fff; }
   .tipos .rl i { width: 9px; height: 9px; border-radius: 50%; } .tipos .rl b { color: #fff; margin-left: auto; }
   .lt { display: flex; flex-direction: column; }
-  .lt button { display: grid; grid-template-columns: 10px minmax(0, 1fr) minmax(40px, 24%) 46px 44px; gap: 8px; align-items: center; background: none; border: 0; padding: 3px 4px; border-radius: 6px; text-align: left; color: var(--ink); font-size: 13px; }
+  .lt button { display: grid; grid-template-columns: 10px minmax(0, 1fr) minmax(40px, 24%) 48px; gap: 8px; align-items: center; background: none; border: 0; padding: 2px 4px; border-radius: 6px; text-align: left; color: var(--ink); font-size: 13px; }
   .lt button:hover, .lt button.on { background: rgba(34,211,238,.1); }
   .lt i { width: 9px; height: 9px; border-radius: 50%; } .lt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lt .bt { height: 6px; background: #12325C; border-radius: 4px; overflow: hidden; } .lt .bt u { display: block; height: 100%; border-radius: 4px; }
@@ -224,20 +249,14 @@ td { font-variant-numeric: tabular-nums; }
   <div class="meio">
     <section class="painel">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-        <div><h2>Mapa de Calor de Eventos</h2><div class="sub" id="subMapa"></div></div>
+        <div><h2>Mapa de Calor de Eventos</h2><div class="sub" id="subMapa" hidden></div></div>
         <div class="dir"><div class="abas" id="abasMapa"><button data-m="calor" class="on">Calor</button><button data-m="pontos">Pontos</button></div></div></div>
       <div id="mapa"><div class="leg-mapa" id="legMapa"></div><div class="aviso-mapa" id="avisoMapa"></div></div>
     </section>
-    <div class="lado">
-      <section class="painel">
-        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2>Ranking de Setores</h2><div class="dir">por eventos · clique para filtrar</div></div>
-        <div class="rk" id="set"></div>
-      </section>
-      <section class="painel">
-        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><h2>Tipos de Eventos</h2><div class="dir">clique para filtrar</div></div>
-        <div class="tipos"><div class="ladoR"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Segurança e performance"></svg><div class="rl" id="roscaLeg"></div></div><div class="lt" id="legd"></div></div>
-      </section>
-    </div>
+    <section class="painel">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2>Ranking de Setores</h2></div>
+      <div class="rk" id="set"></div>
+    </section>
   </div>
 
 <style>
@@ -275,18 +294,28 @@ td { font-variant-numeric: tabular-nums; }
   .set .x b { color: #fff; font-weight: 700; }
   .set .x .sg { color: #FF8F99; } .set .x .pf { color: #F9CF74; }
 </style>
+  <div class="linha2">
+    <section class="painel">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><h2>Tipos de Eventos</h2></div>
+      <div class="tipos"><div class="ladoR"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Segurança e performance"></svg><div class="rl" id="roscaLeg"></div></div><div class="lt" id="legd"></div></div>
+    </section>
+    <section class="painel">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Evolução Diária</h2><div class="dir"><span id="legEvol">Total: <b id="totEvol">—</b></span><div class="abas" id="abasEvol"><button data-e="ev" class="on">Eventos</button><button data-e="ev100">Ev./100 km</button><button data-e="kml">km/l</button></div></div></div>
+      <div id="evol"></div>
+    </section>
+  </div>
   <div class="baixo">
     <section class="painel">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><h2>Ranking <small id="subRk"></small></h2>
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><h2>Ranking <small id="subRk" hidden></small></h2>
         <div class="dir"><div class="abas" id="abasRk"><button data-r="mot" class="on">Motoristas</button><button data-r="vei">Veículos</button></div><div class="abas" id="abasOrd" title="Ordenar o Top 10 por"><button data-o="ev" class="on">Eventos</button><button data-o="ev100">Eventos/100 km</button><button data-o="kml">km/l</button></div></div></div>
       <div class="duas">
-        <div><h3 class="tr pior">10 piores <small>sinalizar à operação</small></h3><div class="rk10" id="rk"></div></div>
+        <div><h3 class="tr pior">10 piores</h3><div class="rk10" id="rk"></div></div>
         <div><h3 class="tr melhor">10 melhores</h3><div class="rk10" id="rkM"></div></div>
       </div>
     </section>
     <section class="painel">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><h2>Últimos Eventos Registrados</h2><div class="dir"><span id="nTab"></span></div></div>
-      <div class="scroll" style="max-height:560px"><table><thead><tr><th>Data / Hora</th><th>Veículo</th><th>Motorista</th><th>Setor</th><th>Evento</th><th>Velocidade</th><th>Localização</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="scroll" style="max-height:520px"><table><thead><tr><th>Data / Hora</th><th>Veículo</th><th>Motorista</th><th>Setor</th><th>Evento</th><th>Velocidade</th><th>Localização</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
       <button class="link" id="bMais" style="margin-top:8px;display:none"></button>
     </section>
   </div>
@@ -294,34 +323,30 @@ td { font-variant-numeric: tabular-nums; }
 <style>
   /* Top 10 em tabela: posição · nome · barra · eventos · km · eventos/100 km · km/l */
   .rk10 { display: flex; flex-direction: column; }
-  .duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+  .duas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .tr { margin: 2px 0 8px; font: 700 14.5px 'Exo 2', sans-serif; display: flex; align-items: center; gap: 8px; }
   .tr::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
   .tr.pior { color: #FF7A86; } .tr.melhor { color: #3EE89A; } .tr small { font: 500 12px 'Plus Jakarta Sans', sans-serif; color: var(--ink3); }
   @media (max-width: 1100px) { .duas { grid-template-columns: minmax(0, 1fr); } }
-  .rk10 .lin { display: grid; grid-template-columns: 30px minmax(0, 1fr) 62px 70px 78px 118px; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 8px; background: none; border: 0; text-align: left; color: inherit; width: 100%; }
+  .rk10 .lin { display: grid; grid-template-columns: 36px minmax(0, 1.5fr) minmax(0, 1fr) 80px 90px 100px 150px; gap: 12px; align-items: center; padding: 7px 8px; border-radius: 8px; background: none; border: 0; text-align: left; color: inherit; width: 100%; }
   .rk10 button.lin { cursor: pointer; } .rk10 button.lin:hover, .rk10 button.lin.on { background: rgba(34,211,238,.1); }
   .rk10 button.lin + button.lin { border-top: 1px solid rgba(90,215,255,.1); }
   .rk10 .cab { font: 700 12px 'Exo 2', sans-serif; color: var(--ink2); text-transform: uppercase; letter-spacing: .4px; padding-top: 0; padding-bottom: 6px; border-bottom: 1px solid rgba(90,215,255,.25); }
   .rk10 .cab span:nth-child(n+4) { text-align: right; } .rk10 .cab .ord { color: #fff; }
   .rk10 .p { font: 700 15px 'Exo 2', sans-serif; color: var(--ink); }
-  .rk10 .n { font-size: 14.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rk10 .n small { font-weight: 500; color: var(--ink3); font-size: 12px; margin-left: 8px; }
+  .rk10 .n { font-size: 14px; font-weight: 700; color: #fff; line-height: 1.3; overflow-wrap: anywhere; }
+  .rk10 .st { font-size: 13px; color: var(--ink2); line-height: 1.3; overflow-wrap: anywhere; }
   .rk10 .b { height: 9px; background: #12325C; border-radius: 5px; overflow: hidden; }
   .rk10 .b i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #0FB5C9, #22D3EE); box-shadow: 0 0 10px rgba(34,211,238,.5); }
   .rk10 .b i.ruim { background: linear-gradient(90deg, #C93A4B, #FF6B78); box-shadow: 0 0 10px rgba(255,77,94,.45); }
   .rk10 .c { font: 600 14px 'Exo 2', sans-serif; text-align: right; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .rk10 .c.ord { color: #fff; font-weight: 700; font-size: 15px; }
   .rk10 .c em { font-style: normal; font-size: 12px; margin-left: 4px; }
-  @media (max-width: 700px) { .rk10 .lin { grid-template-columns: 26px minmax(0, 1fr) 56px 64px 100px; } .rk10 .km { display: none; } }
+  @media (max-width: 900px) { .rk10 .lin { grid-template-columns: 26px minmax(0, 1fr) 56px 64px 100px; } .rk10 .km, .rk10 .st { display: none; } }
   .rk .kml { font-style: normal; font-size: 11.5px; font-weight: 700; margin-left: 8px; white-space: nowrap; } .rk .kml.sem { color: var(--ink3); font-weight: 500; }
   #legEvol { white-space: nowrap; } #abasEvol button { padding: 4px 12px; min-height: 28px; }
-  #evol { height: 300px; }
+  #evol { height: 290px; flex: 1; }
 </style>
-  <section class="painel" style="margin-top:14px">
-    <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Evolução Diária</h2><div class="dir"><span id="legEvol">Total: <b id="totEvol">—</b></span><div class="abas" id="abasEvol"><button data-e="ev" class="on">Eventos</button><button data-e="ev100">Eventos/100 km</button><button data-e="kml">Consumo km/l</button></div></div></div>
-    <div id="evol"></div>
-  </section>
 </main>
 
 <div id="carga" style="position:fixed;inset:0;z-index:4000;display:grid;place-items:center;background:rgba(3,16,40,.92);font:600 15px 'Exo 2',sans-serif;color:var(--neon)">
@@ -341,7 +366,8 @@ const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 // Tipo do veículo pelo prefixo da frota (o km/l de cada veículo é comparado com a média do seu tipo).
 // Ajuste aqui se algum prefixo significar outra coisa. Código só com números = frota numérica.
 const TIPOS = { U: 'Urbano', F: 'Fretamento', V: 'Van', M: 'Micro' };
-const KM_MIN_RANKING = 50;   // só entra no Top 10 quem rodou pelo menos isso no período
+const KM_MIN_RANKING = 50;
+const EVENTOS_FORA = /NA CHUVA/;   // tipos que não entram no painel (a planilha continua guardando)   // só entra no Top 10 quem rodou pelo menos isso no período
 
 /* ============================ AUXILIARES ============================ */
 const $ = id => document.getElementById(id);
@@ -354,6 +380,7 @@ const num = v => { if (v === '' || v == null) return null; const n = Number(Stri
 const dBr = d => d.slice(8, 10) + '/' + d.slice(5, 7);
 const sem = d => SEMANA[new Date(d + 'T12:00:00').getDay()];
 const cap = s => { s = String(s || ''); return s.charAt(0) + s.slice(1).toLowerCase(); };
+const nomeCompleto = n => String(n || '').replace(/\([^)]*\)/g, ' ').trim().toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Dos|Das|E) /g, m => m.toLowerCase());
 const curto = n => { n = String(n || '').replace(/\([^)]*\)/g, ' ').trim(); const p = n.split(/\s+/); return p.length > 1 ? cap(p[0]) + ' ' + p[p.length - 1].charAt(0) + '.' : cap(n); };
 const contar = (L, f) => { const o = new Map(); L.forEach(l => { const k = f(l); o.set(k, (o.get(k) || 0) + 1); }); return [...o].sort((a, b) => b[1] - a[1]); };
 const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
@@ -375,7 +402,7 @@ const ICS = {
 const iconeEv = ev => /EXCESSO VEL/.test(ev) ? ICS.vel : /FREADA/.test(ev) ? ICS.freio : /CURVA/.test(ev) ? ICS.curva : /RPM|OCIOSO|TRANSMISS|DESENGREN|EMBREAGEM/.test(ev) ? ICS.motor : /ACELER/.test(ev) ? ICS.acel : ICS.alerta;
 
 /* ============================ ESTADO ============================ */
-let L0 = [], DIAS = [], TODOS_DIAS = [], MOTORISTAS = [], temGps = false, limiteTab = 60, ultimaLista = [], modoMapa = 'calor', modoRk = 'mot', rkTodos = false;
+let L0 = [], DIAS = [], TODOS_DIAS = [], MOTORISTAS = [], temGps = false, limiteTab = 5, ultimaLista = [], modoMapa = 'calor', modoRk = 'mot', rkTodos = false;
 const F = { setor: '', motorista: '', frota: '', evento: '', dia: '', cat: '' };   // dia: '' = acumulado · 'aaaa-mm' = mês · 'aaaa-mm-dd' = dia
 let DV = [], DM = [], MESES_BASE = [], modoEvol = 'ev';
 const naPer = (d, per) => !per || (per[0] === '@' ? per.indexOf(d) > 0 : per.length === 7 ? d.slice(0, 7) === per : d === per);   // '@d1,d2' = lista de dias
@@ -405,7 +432,7 @@ async function carregar() {
         motorista, ident: String(g(l, 'motorista_identificado')) === '1' && !!motorista, rfid: g(l, 'rfid'), evento, c: cat(evento)[0],
         vel: num(g(l, 'vel_max')), lim: num(g(l, 'limite')), rpm: num(g(l, 'rpm_max')) || null, local: g(l, 'origem'), lat: num(g(l, 'lat')), lng: num(g(l, 'lng')) };
     });
-    L0 = L0.filter(l => l.evento && /^\d{4}-\d{2}-\d{2}$/.test(l.dia));
+    L0 = L0.filter(l => l.evento && !EVENTOS_FORA.test(l.evento) && /^\d{4}-\d{2}-\d{2}$/.test(l.dia));
     if (!L0.length && j.linhas.length) throw new Error('a base veio num formato inesperado. No Apps Script, rode refazerBase() e crie uma Nova versão da implantação.');
     temGps = k.lat != null && L0.some(l => l.lat && l.lng);
     TODOS_DIAS = (j.dias || []).map(d => d.dia).sort();
@@ -455,7 +482,40 @@ function atualizarListas() {
 // filtrar('x') ignora o filtro x (usado para montar listas e rankings daquela própria dimensão)
 const filtrar = (ign) => L0.filter(l => (ign === 'dia' || naPer(l.dia, F.dia)) && (ign === 'setor' || !F.setor || l.setor === F.setor) && (ign === 'frota' || !F.frota || l.frota === F.frota) &&
   (ign === 'evento' || !F.evento || l.evento === F.evento) && (ign === 'motorista' || !F.motorista || l.motorista === F.motorista) && (ign === 'cat' || !F.cat || l.c === F.cat));
-const sincronizar = () => { $('fSet').value = F.setor; $('fMot').value = F.motorista; $('fPer').value = F.dia; atualizarListas(); };
+const rotuloPer = () => !F.dia ? 'Acumulado' + (DIAS.length ? ' · ' + dBr(DIAS[0]) + ' a ' + dBr(DIAS[DIAS.length - 1]) : '')
+  : F.dia.length === 7 ? 'Mês: ' + nomeMes(F.dia) : sem(F.dia) + ', ' + dBr(F.dia) + '/' + F.dia.slice(0, 4);
+const sincronizar = () => { $('fSet').value = F.setor; $('fMot').value = F.motorista; $('fPer').value = F.dia; $('bPer').textContent = rotuloPer(); atualizarListas(); };
+
+/* ---------- calendário do período: acumulado, meses e dias com dados ---------- */
+const cal = $('cal'); let mesCal = '';
+document.body.appendChild(cal);   // fora da barra de filtros (o efeito de vidro dela prenderia o calendário)
+function desenharCal() {
+  const temDia = new Set(DIAS), meses = MESES_BASE;
+  if (!mesCal) mesCal = F.dia ? F.dia.slice(0, 7) : (meses[meses.length - 1] || '');
+  const [a, m] = mesCal.split('-').map(Number), ini = new Date(a, m - 1, 1).getDay(), nDias = new Date(a, m, 0).getDate(), im = meses.indexOf(mesCal);
+  let h = '<div class="rap"><button data-p=""' + (!F.dia ? ' class="on"' : '') + '>Acumulado</button>' +
+    meses.map(x => '<button data-p="' + x + '"' + (F.dia === x ? ' class="on"' : '') + '>' + nomeMes(x).replace(/\/\d{4}$/, '') + '</button>').join('') + '</div>';
+  h += '<div class="nav"><button data-n="-1"' + (im <= 0 ? ' disabled' : '') + ' aria-label="Mês anterior">‹</button><span>' + (mesCal ? nomeMes(mesCal) : '') + '</span><button data-n="1"' + (im < 0 || im >= meses.length - 1 ? ' disabled' : '') + ' aria-label="Próximo mês">›</button></div>';
+  h += '<div class="gr">' + ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(d => '<b>' + d + '</b>').join('') + '<span></span>'.repeat(ini);
+  for (let d = 1; d <= nDias; d++) { const ds = mesCal + '-' + String(d).padStart(2, '0'), dw = (ini + d - 1) % 7;
+    h += '<button data-p="' + ds + '"' + (temDia.has(ds) ? '' : ' disabled') + ' class="' + (dw === 0 || dw === 6 ? 'fds ' : '') + (F.dia === ds ? 'on' : F.dia === mesCal ? 'mes' : '') + '">' + d + '</button>'; }
+  h += '</div><div class="dica">Clique num dia para ver só ele · Acumulado ou o mês para ver o período todo</div>';
+  cal.innerHTML = h;
+  cal.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { F.dia = b.dataset.p; fecharCal(); sincronizar(); render(); });
+  cal.querySelectorAll('[data-n]').forEach(b => b.onclick = ev => { ev.stopPropagation(); mesCal = meses[im + Number(b.dataset.n)]; desenharCal(); });
+}
+function abrirCal() {
+  mesCal = ''; desenharCal();
+  const r = $('bPer').closest('.campo').getBoundingClientRect();
+  cal.style.top = (r.bottom + 6) + 'px'; cal.style.left = Math.max(8, Math.min(r.left, innerWidth - 312)) + 'px';
+  cal.classList.add('on'); $('bPer').setAttribute('aria-expanded', 'true');
+}
+function fecharCal() { cal.classList.remove('on'); $('bPer').setAttribute('aria-expanded', 'false'); }
+$('bPer').onclick = ev => { ev.stopPropagation(); cal.classList.contains('on') ? fecharCal() : abrirCal(); };
+cal.addEventListener('click', ev => ev.stopPropagation());
+document.addEventListener('click', fecharCal);
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fecharCal(); });
+window.addEventListener('scroll', fecharCal, { passive: true }); window.addEventListener('resize', fecharCal);
 // cada filtro atualiza a tela assim que muda; voltar para "Todos" desfaz
 $('fSet').onchange = () => { F.setor = $('fSet').value; F.frota = ''; F.motorista = ''; $('fMot').value = ''; render(true); };
 $('fVei').onchange = () => { F.frota = $('fVei').value; render(true); };
@@ -509,6 +569,7 @@ const clusters = L.markerClusterGroup({ maxClusterRadius: 18,   // só junta pon
     return L.divIcon({ className: '', iconSize: [t, t], html: '<div class="pq" style="width:' + t + 'px;height:' + t + 'px;font-size:' + (t < 26 ? 10.5 : 11.5) + 'px;border-width:2px;box-shadow:0 0 0 2px rgba(3,16,40,.6),0 0 10px ' + cor + ';--c:' + cor + ';border-color:' + cor + '">' + fmt(n) + '</div>' });
   } });
 let marcador = null, chaveEnq = '';
+new ResizeObserver(() => mapa.invalidateSize()).observe($('mapa'));
 
 function desenharMapa(lista, enquadrar) {
   const aviso = $('avisoMapa');
@@ -560,6 +621,7 @@ const temDesemp = () => DV.length > 0;
 const perAnterior = per => { if (!per) return null; if (per.length === 7) { const i = MESES_BASE.indexOf(per); return i > 0 ? MESES_BASE[i - 1] : null; } const i = DIAS.indexOf(per); return i > 0 ? DIAS[i - 1] : null; };
 
 function delta(el, atual, ant, bomSeSobe, pp) {
+  el.innerHTML = ''; return;   // sem comparação por enquanto (pedido: tirar todos os %)
   if (ant == null || atual == null || (!pp && !ant)) { el.innerHTML = ''; return; }
   const d = pp ? atual - ant : 100 * (atual - ant) / ant, sobe = d >= 0, bom = bomSeSobe ? sobe : !sobe;
   el.innerHTML = '<span style="color:' + (Math.abs(d) < 0.05 ? 'var(--ink2)' : bom ? 'var(--ok)' : 'var(--seg)') + '">' + (sobe ? '▲ +' : '▼ ') + f1(d) + (pp ? ' p.p.' : '%') + '</span>';
@@ -578,18 +640,18 @@ function render(enquadrar) {
     return { n: X.length, sg, pf: X.length - sg, c, ev100: c && c.km ? 100 * X.length / c.km : null }; };
   const t = m(L, F.dia), a = m(A, perA), b = B ? m(B, perB) : null;
   $('v1').textContent = fmt(t.n); $('s1').textContent = t.ev100 != null ? f1(t.ev100) + ' a cada 100 km' : (b ? 'vs período anterior' : 'no período');
-  $('v2').textContent = fmt(t.sg); $('s2').textContent = pct(t.sg, t.n) + ' do total';
-  $('v3').textContent = fmt(t.pf); $('s3').textContent = pct(t.pf, t.n) + ' do total';
+  $('v2').textContent = fmt(t.sg); $('s2').textContent = ''; $('s2').parentNode.title = pct(t.sg, t.n) + ' do total';
+  $('v3').textContent = fmt(t.pf); $('s3').textContent = ''; $('s3').parentNode.title = pct(t.pf, t.n) + ' do total';
   if (temDesemp()) {
     $('r4').textContent = 'Consumo médio';
     $('v4').innerHTML = t.c.kml ? f2(t.c.kml) + ' <small>km/l</small>' : '—';
-    $('s4').textContent = fmt(Math.round(t.c.km)) + ' km rodados · leitura em ' + Math.round(100 * t.c.cob) + '% dos km';
+    $('s4').textContent = fmt(Math.round(t.c.km)) + ' km rodados'; $('s4').parentNode.title = 'Consumo calculado com ' + fmt(Math.round(t.c.kmL)) + ' km que têm leitura (' + Math.round(100 * t.c.cob) + '% dos km)';
     delta($('d4'), a.c.kml, b && b.c.kml, true);
   } else {
     const v = new Set(L.map(l => l.frota)).size; $('r4').textContent = 'Eventos por veículo'; $('v4').textContent = v ? f2(L.length / v) : '—'; $('s4').textContent = fmt(v) + ' veículos'; $('d4').innerHTML = '';
   }
   delta($('d1'), a.ev100 != null ? a.ev100 : a.n, b && (b.ev100 != null ? b.ev100 : b.n), false); delta($('d2'), a.sg, b && b.sg, false); delta($('d3'), a.pf, b && b.pf, false);
-  $('cmp').textContent = b ? 'Variação: ' + txt + (t.ev100 != null ? ' (total pela taxa a cada 100 km)' : '') + ' · vermelho = piorou, verde = melhorou' : '';
+  $('cmp').textContent = '';
 
   $('subMapa').textContent = 'Concentração de eventos na área de operação · ' + (F.dia ? (F.dia.length === 7 ? nomeMes(F.dia) : sem(F.dia) + ', ' + dBr(F.dia)) : DIAS.length ? 'acumulado de ' + dBr(DIAS[0]) + ' a ' + dBr(DIAS[DIAS.length - 1]) : '') + (F.setor ? ' · ' + F.setor : '');
   desenharMapa(L, enquadrar);
@@ -604,12 +666,12 @@ function rosca() {
   $('rosca').innerHTML = '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="#123542" stroke-width="18"/>' + (tot ? arc(0, C * fr, CAT[0][2], 'seg') + arc(C * fr, C * (1 - fr), CAT[1][2], 'perf') : '') +
     '<text x="75" y="76" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">' + fmt(F.cat === 'seg' ? sg : F.cat === 'perf' ? pf : tot) + '</text><text x="75" y="95" text-anchor="middle" fill="#B8CFE8" font-size="12">eventos</text>';
   const rl = $('roscaLeg');
-  rl.innerHTML = [['seg', 'Segurança', CAT[0][2], sg], ['perf', 'Performance', CAT[1][2], pf]].map(([k, n, c, v]) => '<button data-c="' + k + '"' + (F.cat === k ? ' class="on"' : '') + '><i style="background:' + c + '"></i>' + n + '<b>' + pct(v, tot) + '</b></button>').join('');
+  rl.innerHTML = [['seg', 'Segurança', CAT[0][2], sg], ['perf', 'Performance', CAT[1][2], pf]].map(([k, n, c, v]) => '<button data-c="' + k + '"' + (F.cat === k ? ' class="on"' : '') + '><i style="background:' + c + '"></i>' + n + '<b>' + fmt(v) + '</b></button>').join('');
   document.querySelectorAll('#rosca [data-c], #roscaLeg [data-c]').forEach(e => e.onclick = () => { F.cat = F.cat === e.dataset.c ? '' : e.dataset.c; render(); });
   const ct = contar(filtrar('evento'), l => l.evento), te = ct.reduce((s, x) => s + x[1], 0), mx = ct.length ? ct[0][1] : 1;
   $('legd').innerHTML = ct.map(([k, n]) => { const cor = cat(k)[2];
     return '<button data-k="' + esc(k) + '"' + (k === F.evento ? ' class="on"' : '') + ' title="' + esc(cap(k)) + ': ' + fmt(n) + ' eventos"><i style="background:' + cor + ';box-shadow:0 0 6px ' + cor + '"></i><span>' + esc(cap(k)) + '</span>' +
-      '<span class="bt"><u style="width:' + Math.max(3, 100 * n / mx) + '%;background:' + cor + '"></u></span><b>' + fmt(n) + '</b><small>' + pct(n, te) + '</small></button>'; }).join('') || '<div class="vazio">Sem eventos.</div>';
+      '<span class="bt"><u style="width:' + Math.max(3, 100 * n / mx) + '%;background:' + cor + '"></u></span><b>' + fmt(n) + '</b></button>'; }).join('') || '<div class="vazio">Sem eventos.</div>';
   $('legd').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { F.evento = F.evento === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); });
 }
 
@@ -624,16 +686,16 @@ function evolucao() {
   const v = DV_.map(d => modoEvol === 'ev' ? (c.get(d) || 0) : modoEvol === 'ev100' ? (k => k.km ? 100 * (c.get(d) || 0) / k.km : null)(kmDia(d)) : kmDia(d).kml);
   const fmtV = modoEvol === 'ev' ? fmt : modoEvol === 'ev100' ? f1 : f2;
   const tot = modoEvol === 'ev' ? fmt(v.reduce((s, x) => s + (x || 0), 0)) + ' eventos' : (k => modoEvol === 'ev100' ? (k.km ? f1(100 * Ld.filter(l => DV_.includes(l.dia)).length / k.km) + ' a cada 100 km' : '—') : (k.kml ? f2(k.kml) + ' km/l' : 'sem leitura'))(kmDe(mesV || ''));
-  $('legEvol').innerHTML = (modoEvol === 'ev' ? 'Total: ' : 'Período: ') + '<b id="totEvol">' + tot + '</b> · clique num dia para filtrar';
+  $('legEvol').innerHTML = (modoEvol === 'ev' ? 'Total: ' : 'Período: ') + '<b id="totEvol">' + tot + '</b>'; $('legEvol').title = 'Clique num dia para filtrar';
   const DIAS_V = DV_;
   const W = ev.clientWidth, H = ev.clientHeight; if (!W || !v.length) { ev.innerHTML = ''; return; }
   const m = { l: 44, r: 22, t: 30, b: 44 }, vv = v.filter(x => x != null); let mx = Math.max(modoEvol === 'ev' ? 10 : 0.5, ...vv) * 1.15;
   // cada dia ocupa uma faixa e o ponto fica no meio dela (nada encosta nas bordas)
   let lo = 0; const larg = (W - m.l - m.r) / v.length, x = i => m.l + larg * (i + .5), y = n => H - m.b - (H - m.t - m.b) * (n - lo) / (mx - lo);
   const linhas = Math.max(2, Math.min(5, Math.floor((H - m.t - m.b) / 26))), passo = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 250, 500, 1000, 2000].find(p => mx / p <= linhas) || 5000;
-  // taxa e consumo: eixo começa perto do menor valor (senão a linha fica achatada); eventos: começa no zero
+  // consumo: eixo começa perto do menor valor (senão a linha fica achatada); eventos e taxa: começam no zero
   let passoE = passo;
-  if (modoEvol !== 'ev' && vv.length) { const mn = Math.min(...vv), mxv = Math.max(...vv), nl = Math.max(1, Math.min(4, Math.floor((H - m.t - m.b) / 24)));
+  if (modoEvol === 'kml' && vv.length) { const mn = Math.min(...vv), mxv = Math.max(...vv), nl = Math.max(1, Math.min(4, Math.floor((H - m.t - m.b) / 24)));
     const faixa = Math.max((mxv - mn) * 1.6, mxv * .1);
     passoE = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20].find(p => faixa / p <= nl) || 50;
     lo = Math.max(0, Math.floor((mn - (mxv - mn) * .3) / passoE) * passoE); mx = Math.max(lo + passoE * nl, mxv + (mxv - mn) * .25); }
@@ -642,14 +704,17 @@ function evolucao() {
   for (let gq = lo; gq <= mx + 1e-9; gq += passoE) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(gq) + '" y2="' + y(gq) + '" stroke="#16345E"/><text x="' + (m.l - 8) + '" y="' + (y(gq) + 4) + '" text-anchor="end" fill="#A3C1CC" font-size="11">' + (passoE < 0.1 ? f2(gq) : passoE < 1 ? f1(gq) : fmt(gq)) + '</text>';
   // fins de semana com faixa de fundo
   DIAS_V.forEach((d, i) => { const ds = new Date(d + 'T12:00:00').getDay(); if (ds === 0 || ds === 6) s += '<rect x="' + (x(i) - larg / 2) + '" y="' + m.t + '" width="' + larg + '" height="' + (H - m.t - m.b) + '" fill="rgba(34,211,238,.05)"/>'; });
-  const idx = v.map((n, i) => n == null ? -1 : i).filter(i => i >= 0), pts = idx.map(i => x(i) + ',' + y(v[i])).join(' ');
-  if (idx.length) s += '<polygon points="' + x(idx[0]) + ',' + y(lo) + ' ' + pts + ' ' + x(idx[idx.length - 1]) + ',' + y(lo) + '" fill="url(#ga)"/><polyline points="' + pts + '" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #22D3EE)"/>';
+  // linha interrompida nos dias sem km (não rodou): cada trecho contínuo vira uma área + linha
+  const trechos = []; v.forEach((n, i) => { if (n == null) return; const t = trechos[trechos.length - 1]; if (t && t[t.length - 1] === i - 1) t.push(i); else trechos.push([i]); });
+  trechos.forEach(t => { const pts = t.map(i => x(i) + ',' + y(v[i])).join(' ');
+    s += '<polygon points="' + x(t[0]) + ',' + y(lo) + ' ' + pts + ' ' + x(t[t.length - 1]) + ',' + y(lo) + '" fill="url(#ga)"/><polyline points="' + pts + '" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #22D3EE)"/>'; });
   const sel = F.dia ? DIAS_V.indexOf(F.dia) : -1;
   v.forEach((n, i) => {
-    const on = i === sel; if (n == null) n = lo;
+    const on = i === sel, semKm = n == null; if (semKm) n = lo;
     s += '<g class="pt" data-d="' + DIAS_V[i] + '" style="cursor:pointer"><rect x="' + (x(i) - larg / 2) + '" y="' + m.t + '" width="' + larg + '" height="' + (H - m.t - m.b + 30) + '" fill="' + (on ? 'rgba(34,211,238,.12)' : 'transparent') + '"/>' +
-      '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (on ? 6 : 4) + '" fill="' + (on ? '#fff' : '#22D3EE') + '" stroke="#061C3F" stroke-width="2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': ' + fmtV(n) + (modoEvol === 'ev' ? ' eventos' : modoEvol === 'ev100' ? ' a cada 100 km' : ' km/l') + '</title></g>';
-    if (comValor || on) s += '<text x="' + x(i) + '" y="' + (y(n) - 11) + '" text-anchor="middle" fill="' + (on ? '#fff' : '#DCEEF3') + '" font-size="' + (on ? 13 : 11.5) + '" font-weight="700" pointer-events="none">' + (v[i] == null ? '' : fmtV(n)) + '</text>';
+      (semKm ? '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="4" fill="none" stroke="#6F8AA8" stroke-width="1.5" stroke-dasharray="2 2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': sem km rodado (' + (modoEvol === 'kml' ? 'ou sem leitura de consumo' : 'não rodou') + ')</title></g>'
+        : '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (on ? 6 : 4) + '" fill="' + (on ? '#fff' : '#22D3EE') + '" stroke="#061C3F" stroke-width="2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': ' + fmtV(n) + (modoEvol === 'ev' ? ' eventos' : modoEvol === 'ev100' ? ' a cada 100 km' : ' km/l') + '</title></g>');
+    if (comValor || on) s += '<text x="' + x(i) + '" y="' + (y(n) - 11) + '" text-anchor="middle" fill="' + (semKm ? '#6F8AA8' : on ? '#fff' : '#DCEEF3') + '" font-size="' + (on ? 13 : 11.5) + '" font-weight="700" pointer-events="none">' + (semKm ? '—' : fmtV(n)) + '</text>';
     if (i % cada === 0 || on) s += '<text x="' + x(i) + '" y="' + (H - m.b + 18) + '" text-anchor="middle" fill="' + (on ? '#fff' : '#B8CFE8') + '" font-size="11.5" font-weight="600" pointer-events="none">' + dBr(DIAS_V[i]) + '</text>' +
       '<text x="' + x(i) + '" y="' + (H - m.b + 33) + '" text-anchor="middle" fill="#8AA6C6" font-size="10.5" pointer-events="none">' + sem(DIAS_V[i]) + '</text>';
   });
@@ -673,11 +738,11 @@ function ranking(L) {
     contar(Lm, l => l.motorista).forEach(([k, n]) => base.set(chaveNome(k), { k, n }));
     const por = temD ? agrupa(filtrarDM(F.dia), o => o.chave) : new Map(), opDe = new Map(), refOp = new Map();
     if (temD) {
-      por.forEach((X, ck) => { opDe.set(ck, [...agrupa(X, x => x.op)].sort((a, b) => consumo(b[1]).km - consumo(a[1]).km)[0][0]); if (!base.has(ck) && !F.evento && !F.cat) base.set(ck, { k: X[0].nome, n: 0 }); });
+      por.forEach((X, ck) => { opDe.set(ck, [...agrupa(X, x => x.op)].sort((a, b) => consumo(b[1]).km - consumo(a[1]).km)[0][0]); });
       agrupa(filtrarDM(F.dia, 'motorista'), o => o.op).forEach((X, op) => refOp.set(op, consumo(X).kml));
     }
     base.forEach(({ k, n }, ck) => { const X = por.get(ck), c = X ? consumo(X) : null, op = opDe.get(ck);
-      itens.push({ k, nome: curto(k), sub: s(k) || (op ? op : ''), full: k, n, c, ref: refOp.get(op), nomeRef: 'média da operação ' + (op || '') }); });
+      itens.push({ k, nome: nomeCompleto(k), sub: s(k) || (op ? op : ''), full: k, n, c, ref: refOp.get(op), nomeRef: 'média da operação ' + (op || '') }); });
   } else {
     const s = setorDe(L, l => l.frota), pl = {}, base = new Map();
     L.forEach(l => { pl[l.frota] = String(l.placa || '').toUpperCase(); });
@@ -685,11 +750,10 @@ function ranking(L) {
     const dv = temD ? filtrarDV(F.dia) : [], por = agrupa(dv, o => o.placa), refTipo = new Map(), frotaDe = new Map();
     if (temD) {
       dv.forEach(o => frotaDe.set(o.placa, o.frota));
-      frotaDe.forEach((fr, placa) => { if (!base.has(fr) && !F.evento && !F.cat) { base.set(fr, 0); pl[fr] = placa; } });
       agrupa(filtrarDV(F.dia, 'frota'), o => o.tipo).forEach((X, t) => refTipo.set(t, consumo(X).kml));
     }
     base.forEach((n, k) => { const X = por.get(pl[k]), c = X ? consumo(X) : null, tipo = X ? X[0].tipo : tipoDe(k), sub = s(k) || (X ? X[0].setor : '');
-      itens.push({ k, nome: k, sub: sub + (temD ? ' · ' + tipo : ''), full: k + (pl[k] ? ' · ' + pl[k] : ''), n, c, ref: refTipo.get(tipo), nomeRef: 'média do tipo ' + tipo }); });
+      itens.push({ k, nome: k + (pl[k] ? ' · ' + pl[k] : ''), sub: sub + (temD ? ' · ' + tipo : ''), full: k + (pl[k] ? ' · ' + pl[k] : ''), n, c, ref: refTipo.get(tipo), nomeRef: 'média do tipo ' + tipo }); });
   }
   itens.forEach(it => { it.km = it.c ? it.c.km : null; it.ev100 = it.c && it.c.km >= KM_MIN_RANKING ? 100 * it.n / it.c.km : null;
     it.kml = it.c ? it.c.kml : null; it.dev = it.kml && it.ref ? 100 * (it.kml / it.ref - 1) : null; });
@@ -698,17 +762,17 @@ function ranking(L) {
   const rodou = i => !temD || (i.km != null && i.km >= KM_MIN_RANKING);
   const lista = ord === 'ev' ? itens.filter(i => i.n > 0).sort((a, b) => b.n - a.n)
     : ord === 'ev100' ? itens.filter(i => i.ev100 != null).sort((a, b) => b.ev100 - a.ev100)
-    : itens.filter(i => i.dev != null && i.km >= KM_MIN_RANKING).sort((a, b) => a.dev - b.dev);
-  const melhores = ord === 'ev' ? itens.filter(rodou).sort((a, b) => a.n - b.n || (b.km || 0) - (a.km || 0))
+    : itens.filter(i => i.kml && i.km >= KM_MIN_RANKING).sort((a, b) => a.kml - b.kml);
+  const melhores = ord === 'ev' ? itens.filter(i => i.n > 0 && rodou(i)).sort((a, b) => a.n - b.n || (b.km || 0) - (a.km || 0))
     : ord === 'ev100' ? itens.filter(i => i.ev100 != null).sort((a, b) => a.ev100 - b.ev100 || b.km - a.km)
-    : itens.filter(i => i.dev != null && i.km >= KM_MIN_RANKING).sort((a, b) => b.dev - a.dev);
+    : itens.filter(i => i.kml && i.km >= KM_MIN_RANKING).sort((a, b) => b.kml - a.kml);
   $('abasOrd').style.display = temD ? '' : 'none';
-  $('subRk').textContent = ord === 'ev' ? 'por quantidade de eventos' : ord === 'ev100' ? 'eventos a cada 100 km · mín. ' + KM_MIN_RANKING + ' km' : 'km/l em relação à ' + (modoRk === 'mot' ? 'média da operação' : 'média do tipo de veículo');
-  const kmlCel = it => !it.c ? '—' : !it.kml ? '<span style="color:var(--ink3)">sem leitura</span>' : f2(it.kml) + (it.dev == null ? '' : '<em style="color:' + (Math.abs(it.dev) < 3 ? 'var(--ink2)' : it.dev > 0 ? 'var(--ok)' : '#FF7A86') + '">' + (it.dev >= 0 ? '+' : '') + Math.round(it.dev) + '%</em>');
+  $('subRk').textContent = ord === 'ev' ? 'por quantidade de eventos' : ord === 'ev100' ? 'eventos a cada 100 km · mín. ' + KM_MIN_RANKING + ' km' : 'consumo médio (km/l) · mín. ' + KM_MIN_RANKING + ' km';
+  const kmlCel = it => !it.c ? '—' : !it.kml ? '<span style="color:var(--ink3)">sem leitura</span>' : f2(it.kml);
   const oc = o => ord === o ? ' ord' : '';
-  const cab = '<div class="lin cab"><span>#</span><span>' + (modoRk === 'mot' ? 'Motorista' : 'Veículo') + '</span><span class="ev' + oc('ev') + '">Eventos</span>' + (temD ? '<span class="km">km</span><span class="' + oc('ev100') + '">Ev./100 km</span><span class="' + oc('kml') + '">km/l</span>' : '') + '</div>';
-  const linhas = vis => vis.map((it, i) => '<button class="lin' + (F[campo] === it.k ? ' on' : '') + '" data-k="' + esc(it.k) + '" title="' + esc(it.full + (it.sub ? ' · ' + it.sub : '') + (it.kml && it.ref ? ' · ' + it.nomeRef + ': ' + f2(it.ref) + ' km/l' : '')) + '">' +
-    '<span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(it.nome) + '<small>' + esc(it.sub) + '</small></span>' +
+  const cab = '<div class="lin cab"><span>#</span><span>' + (modoRk === 'mot' ? 'Motorista' : 'Veículo') + '</span><span class="st">Setor</span><span class="ev' + oc('ev') + '">Eventos</span>' + (temD ? '<span class="km">km</span><span class="' + oc('ev100') + '">Ev./100 km</span><span class="' + oc('kml') + '">km/l</span>' : '') + '</div>';
+  const linhas = vis => vis.map((it, i) => '<button class="lin' + (F[campo] === it.k ? ' on' : '') + '" data-k="' + esc(it.k) + '" title="' + esc(it.full + (it.sub ? ' · ' + it.sub : '') + '') + '">' +
+    '<span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(it.nome) + '</span><span class="st">' + esc(it.sub) + '</span>' +
     '<span class="c ev' + oc('ev') + '">' + fmt(it.n) + '</span>' +
     (temD ? '<span class="c km">' + (it.km == null ? '—' : fmt(Math.round(it.km))) + '</span><span class="c' + oc('ev100') + '">' + (it.ev100 == null ? '—' : f1(it.ev100)) + '</span><span class="c' + oc('kml') + '">' + kmlCel(it) + '</span>' : '') +
     '</button>').join('') || '<div class="vazio">Sem dados com esses filtros.</div>';
@@ -725,14 +789,14 @@ function tabela(L) {
   ultimaLista = L.slice().sort((a, b) => a.dh < b.dh ? 1 : -1);
   const vis = ultimaLista.slice(0, limiteTab);
   $('nTab').textContent = fmt(ultimaLista.length) + ' eventos';
-  $('tb').innerHTML = vis.map((l, i) => '<tr><td>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 16)) + '</td><td>' + esc(l.frota) + '</td><td>' + (l.ident ? esc(curto(l.motorista)) : '<span class="ni">não identificado</span>') + '</td><td>' + esc(l.setor) + '</td>' +
+  $('tb').innerHTML = vis.map((l, i) => '<tr><td>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 16)) + '</td><td>' + esc(l.frota) + '</td><td>' + (l.ident ? esc(nomeCompleto(l.motorista)) : '<span class="ni">não identificado</span>') + '</td><td>' + esc(l.setor) + '</td>' +
     '<td><span class="evt" style="--c:' + (l.c === 'seg' ? '#FF6B78' : '#F7C25A') + '">' + iconeEv(l.evento) + esc(cap(l.evento)) + '</span></td><td>' + velTxt(l) + '</td>' +
     '<td><span class="loc" title="' + esc(l.local) + '">' + (l.local ? ICS.pino + esc(l.local) : '') + '</span></td><td><button class="olho" data-i="' + i + '" aria-label="Ver no mapa"' + (l.lat && l.lng ? '' : ' disabled') + '>' + ICS.olho + '</button></td></tr>').join('') ||
     '<tr><td colspan="8" class="vazio">Nenhum evento com esses filtros.</td></tr>';
   $('tb').querySelectorAll('.olho').forEach(b => b.onclick = () => focar(vis[+b.dataset.i]));
   const bm = $('bMais'); bm.style.display = ultimaLista.length > vis.length ? 'inline-block' : 'none'; bm.textContent = 'Ver mais eventos (' + fmt(ultimaLista.length - vis.length) + ' restantes)';
 }
-$('bMais').onclick = () => { limiteTab += 200; tabela(ultimaLista); };
+$('bMais').onclick = () => { limiteTab += 20; tabela(ultimaLista); };
 
 // ranking de setores: ignora o filtro de setor para mostrar todos e destacar o escolhido
 function setores() {
