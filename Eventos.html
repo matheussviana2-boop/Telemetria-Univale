@@ -750,17 +750,19 @@ function ranking(L) {
 $('abasOrd').querySelectorAll('button').forEach(b => b.onclick = () => { modoOrd = b.dataset.o; $('abasOrd').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ranking(filtrar()); });
 $('abasRk').querySelectorAll('button').forEach(b => b.onclick = () => { modoRk = b.dataset.r; rkTodos = false; $('abasRk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ranking(filtrar()); });
 
-// ranking de setores, da maior para a menor taxa de eventos a cada 100 km (setor sem km no período vai para o fim);
+// ranking de setores, do melhor (menor taxa de eventos a cada 100 km) para o pior (setor sem km no período vai para o fim);
 // ignora o filtro de setor para mostrar todos e destacar o escolhido
 function setores() {
   const Ls = filtrar('setor'), tot = Ls.length, kmS = new Map();
   if (temDesemp()) filtrarDV(F.dia, 'setor').forEach(o => kmS.set(o.setor, (kmS.get(o.setor) || 0) + o.km));
   const lst = contar(Ls, l => l.setor).map(([st, n]) => ({ st, n, km: kmS.get(st) || 0, tx: kmS.get(st) ? 100 * n / kmS.get(st) : null }));
+  // setor que rodou e não teve nenhum evento também entra, com taxa zero
+  if (!F.motorista) { const tem = new Set(lst.map(o => o.st)), base = new Set(L0.map(l => l.setor)); kmS.forEach((km, st) => { if (!tem.has(st) && base.has(st)) lst.push({ st, n: 0, km, tx: 0 }); }); }
   const porTaxa = lst.some(o => o.tx != null);   // sem dados de km, ordena por quantidade de eventos
-  if (porTaxa) lst.sort((a, b) => (b.tx == null ? -1 : b.tx) - (a.tx == null ? -1 : a.tx) || b.n - a.n);
+  if (porTaxa) lst.sort((a, b) => (a.tx == null) - (b.tx == null) || a.tx - b.tx || b.km - a.km); else lst.sort((a, b) => a.n - b.n);
   const val = o => porTaxa ? o.tx || 0 : o.n, mx = Math.max(...lst.map(val), 0) || 1;
-  $('subSet').textContent = porTaxa ? 'eventos/100 km' : 'eventos';
-  $('set').innerHTML = lst.slice(0, 10).map((o, i) => '<button data-s="' + esc(o.st) + '"' + (F.setor === o.st ? ' class="on"' : '') + ' title="' + esc(o.st + ': ' + fmt(o.n) + ' eventos' + (o.km ? ' em ' + fmt(Math.round(o.km)) + ' km' : '')) + '"><span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(o.st) + '<small>' + (porTaxa ? fmt(o.n) + (o.n === 1 ? ' evento' : ' eventos') : pct(o.n, tot)) + '</small></span>' +
+  $('subSet').textContent = (porTaxa ? 'eventos/100 km' : 'eventos') + ' · menor é melhor';
+  $('set').innerHTML = lst.map((o, i) => '<button data-s="' + esc(o.st) + '"' + (F.setor === o.st ? ' class="on"' : '') + ' title="' + esc(o.st + ': ' + fmt(o.n) + ' eventos' + (o.km ? ' em ' + fmt(Math.round(o.km)) + ' km' : '')) + '"><span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(o.st) + '<small>' + (porTaxa ? fmt(o.n) + (o.n === 1 ? ' evento' : ' eventos') : pct(o.n, tot)) + '</small></span>' +
     '<span class="b"><i style="width:' + (val(o) ? Math.max(3, 100 * val(o) / mx) : 0) + '%"></i></span><span class="q">' + (porTaxa ? (o.tx == null ? '—' : f1(o.tx)) : fmt(o.n)) + '</span></button>').join('') || '<div class="vazio">Sem dados.</div>';
   $('set').querySelectorAll('button').forEach(b => b.onclick = () => { F.setor = F.setor === b.dataset.s ? '' : b.dataset.s; F.frota = ''; F.motorista = ''; sincronizar(); render(true); });
 }
