@@ -5,242 +5,285 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Central de Eventos de Telemetria · Univale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <style>
 /* ============================================================================
    CENTRAL DE EVENTOS DE TELEMETRIA · Univale · Núcleo de Qualidade e Performance
-   Fonte: App da Web "Eventos telemetria - Brasilsat" (Apps Script) → constante API_URL no script
+   Dados: App da Web "Eventos telemetria - Brasilsat" (Apps Script) → constante API_URL no script
    ============================================================================ */
-:root { color-scheme: dark; --bg: #030D14; --painel: #071A24; --painel2: #0A2230; --linha: #123445; --grade: #0E2A38;
-  --ink: #E2F6FA; --ink2: #8FB3C0; --ink3: #5E8494; --neon: #22D3EE; --ok: #22E584;
-  --crit: #FF4D5E; --seg: #FF5C6C; --perf: #F5B83D; --ch: 14px; }
+:root { color-scheme: dark; --bg: #04111A; --painel: #071C27; --painel2: #0A2533; --borda: rgba(34,211,238,.32); --linha: #143A4B; --grade: #0F2D3B;
+  --ink: #F3FBFD; --ink2: #BCD6DE; --ink3: #8FAFBA; --neon: #22D3EE; --ok: #22E584;
+  --seg: #FF4D5E; --perf: #F5B83D; --reinc: #FF9F43; --raio: 12px; }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; color: var(--ink); font: 14px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; overflow-x: clip;
-  background: radial-gradient(1200px 600px at 75% -10%, rgba(34,211,238,.12), transparent 60%), radial-gradient(900px 500px at 0% 100%, rgba(16,207,201,.07), transparent 60%),
-  linear-gradient(rgba(34,211,238,.035) 1px, transparent 1px) 0 0 / 40px 40px, linear-gradient(90deg, rgba(34,211,238,.035) 1px, transparent 1px) 0 0 / 40px 40px, var(--bg); }
+body { margin: 0; color: var(--ink); font: 14px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; overflow-x: clip; }
 h1, h2 { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
 td { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-main { max-width: 1480px; margin: 0 auto; padding: 8px 20px 40px; }
-
-/* moldura chanfrada */
-.hud { --c: var(--ch); padding: 1px; background: linear-gradient(135deg, rgba(34,211,238,.85), rgba(34,211,238,.18) 28%, rgba(34,211,238,.12) 72%, rgba(34,211,238,.75));
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); filter: drop-shadow(0 0 10px rgba(34,211,238,.10)); }
-.hud > .in { background: linear-gradient(180deg, rgba(10,36,50,.96), rgba(5,22,31,.96)); height: 100%; padding: 14px 16px;
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
-.tit { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
-.tit h2 { font: 600 16px 'Exo 2', sans-serif; }
-.tit > svg { color: var(--neon); flex: none; }
-.tit .sub { font-size: 12px; color: var(--ink2); margin-left: auto; }
+.wrap { max-width: 1520px; margin: 0 auto; padding: 0 18px; }
+.painel { background: linear-gradient(180deg, rgba(10,37,51,.92), rgba(6,25,35,.92)); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 16px;
+  box-shadow: 0 0 0 1px rgba(34,211,238,.04) inset, 0 0 22px rgba(34,211,238,.07); }
+.tit { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-height: 28px; }
+.tit > .ic { color: var(--neon); width: 22px; height: 22px; filter: drop-shadow(0 0 5px rgba(34,211,238,.6)); flex: none; }
+.tit h2 { font: 700 17px 'Exo 2', sans-serif; color: #fff; letter-spacing: .2px; }
+.tit h2 small { font: 500 13px 'Plus Jakarta Sans', sans-serif; color: var(--ink2); margin-left: 4px; }
+.tit .sub { font-size: 12.5px; color: var(--ink2); }
+.tit .dir { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); }
+.tit .dir b { color: #fff; }
+.link { background: none; border: 0; color: var(--neon); font: 600 13px 'Plus Jakarta Sans', sans-serif; padding: 4px 0; white-space: nowrap; }
+.link::after { content: ' →'; }
 .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .vazio { color: var(--ink3); font-size: 13px; padding: 8px 0; }
-
-/* cabeçalho */
-.cab { max-width: 1480px; margin: 0 auto; padding: 14px 20px 6px; display: flex; align-items: center; gap: 16px; position: relative; flex-wrap: wrap; overflow: hidden; }
-.emb { width: 54px; height: 54px; display: grid; place-items: center; color: var(--neon); filter: drop-shadow(0 0 8px rgba(34,211,238,.6)); flex: none; }
-.cab .esq { flex: 1; min-width: 0; }
-.cab h1 { font: 700 30px/1.05 'Exo 2', sans-serif; letter-spacing: .4px; text-shadow: 0 0 18px rgba(34,211,238,.45); }
-.cab .lin { height: 2px; background: linear-gradient(90deg, rgba(34,211,238,.7), rgba(34,211,238,0)); margin-top: 6px; }
-.globo { position: absolute; right: 0; top: -40px; width: 340px; height: 160px; color: rgba(34,211,238,.18); pointer-events: none; }
-
-/* filtros */
-.filtros { display: flex; align-items: center; flex-wrap: wrap; }
-.filtros .f { display: flex; flex-direction: column; gap: 4px; padding: 2px 14px; flex: 1 1 170px; border-right: 1px solid var(--linha); }
-.filtros .f:last-of-type { border-right: 0; }
-.filtros label { display: flex; gap: 7px; align-items: center; font: 600 13px 'Exo 2', sans-serif; white-space: nowrap; color: var(--ink2); }
-.filtros label .ic { width: 17px; height: 17px; }
-.filtros label svg { color: var(--neon); }
-.filtros select, .filtros input { width: 100%; min-width: 0; background: #06151F; border: 1px solid #1B4A5E; border-radius: 6px; padding: 9px 10px; font-size: 14px; min-height: 42px; }
-.auto { position: relative; min-width: 0; }
-.sug { position: fixed; z-index: 3000; background: #0A2230; border: 1px solid #1B4A5E; border-radius: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.5); display: none; max-height: 300px; overflow: auto; }
-.sug.on { display: block; }
-.sug button { display: flex; justify-content: space-between; gap: 10px; width: 100%; background: none; border: 0; text-align: left; padding: 8px 10px; font-size: 13px; min-height: 38px; align-items: center; }
-.sug button:hover, .sug button.foco { background: rgba(34,211,238,.12); }
-.sug small { color: var(--ink3); white-space: nowrap; }
-.sug mark { background: none; color: var(--neon); font-weight: 700; }
-.aplicar { display: flex; gap: 8px; align-items: center; align-self: flex-end; background: linear-gradient(180deg, #2BF59A, #13C46D); color: #03251A; border: 0; border-radius: 6px; padding: 10px 22px; font: 700 15px 'Exo 2', sans-serif; min-height: 44px; box-shadow: 0 0 18px rgba(34,229,132,.45); margin-left: 12px; }
-.limpa { align-self: flex-end; background: none; border: 0; color: var(--ink2); text-decoration: underline; font-size: 12.5px; margin-left: 10px; min-height: 44px; }
-
-/* indicadores */
-.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
-.kpi2 { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; grid-template-areas: 'i r r' 'i v d'; gap: 2px 12px; align-items: center; }
-.kpi2 .ico { grid-area: i; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; color: var(--neon); background: radial-gradient(circle, rgba(34,211,238,.18), rgba(34,211,238,0) 70%); }
-.kpi2 .ico .ic { width: 30px; height: 30px; stroke-width: 1.6; filter: drop-shadow(0 0 6px rgba(34,211,238,.7)); }
-.kpi2.crit .ico { color: var(--crit); background: radial-gradient(circle, rgba(255,77,94,.2), rgba(255,77,94,0) 70%); } .kpi2.crit .ico .ic { filter: drop-shadow(0 0 6px rgba(255,77,94,.7)); }
-.kpi2.ok .ico { color: var(--ok); background: radial-gradient(circle, rgba(34,229,132,.18), rgba(34,229,132,0) 70%); } .kpi2.ok .ico .ic { filter: drop-shadow(0 0 6px rgba(34,229,132,.7)); }
-.kpi2 .rot { grid-area: r; font-size: 13px; color: var(--ink2); }
-.kpi2 .val { grid-area: v; font: 700 30px/1.1 'Exo 2', sans-serif; }
-.kpi2 .dl { grid-area: d; text-align: right; align-self: end; padding-bottom: 4px; font: 700 14px 'Exo 2', sans-serif; white-space: nowrap; }
-#cmp { font-size: 12px; color: var(--ink3); margin: 0 0 14px; text-align: right; min-height: 18px; }
-
-/* meio */
-.meio { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
-.dir { display: grid; grid-template-rows: auto 1fr; gap: 14px; }
-#mapa { height: 470px; border: 1px solid #12394A; border-radius: 8px; background: #020A10; position: relative; }
-.leaflet-container { background: #020A10; font-family: 'Plus Jakarta Sans', sans-serif; }
-.osm-escuro { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.35); }
-.leaflet-shadow-pane { pointer-events: none; }
-.leaflet-control-zoom a { background: rgba(10,34,48,.95) !important; color: var(--neon) !important; border-color: #1B4A5E !important; }
-.leaflet-control-attribution { background: rgba(3,13,20,.7) !important; color: var(--ink3) !important; font-size: 10px; }
-.leaflet-control-attribution a { color: var(--ink2) !important; }
-.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0A2230; color: var(--ink); border: 1px solid #1B4A5E; }
-.leg-mapa { position: absolute; left: 10px; bottom: 22px; z-index: 500; background: rgba(3,13,20,.88); border: 1px solid #1B4A5E; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; color: var(--ink2); }
-.leg-mapa i { display: block; width: 150px; height: 8px; border-radius: 4px; margin: 4px 0 2px; background: linear-gradient(90deg, #0b5d3b, #22c55e, #facc15, #f97316, #ef4444); }
-.leg-mapa span { display: flex; justify-content: space-between; }
-.aviso-mapa { position: absolute; inset: 0; z-index: 600; display: none; place-items: center; text-align: center; padding: 30px; color: var(--ink2); background: rgba(2,10,16,.85); }
-.rosca { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: center; }
-.rosca svg text { font-family: 'Exo 2', sans-serif; }
-.legd { display: flex; flex-direction: column; gap: 3px; }
-.legd button { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: none; border: 0; padding: 4px 6px; border-radius: 6px; font-size: 12.5px; text-align: left; min-height: 30px; }
-.legd button:hover:not([disabled]), .legd button.on { background: rgba(34,211,238,.08); }
-.legd i { width: 10px; height: 10px; border-radius: 50%; }
-.legd span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.legd b { font: 600 12.5px 'Exo 2', sans-serif; white-space: nowrap; }
-.legd b small { color: var(--ink3); font-weight: 500; }
-#evol { position: relative; height: 250px; }
-#evol svg { width: 100%; height: 100%; display: block; overflow: visible; }
-
-/* baixo */
-.baixo { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
-.baixo .hud > .in { display: flex; flex-direction: column; }
-.sev { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex: 1; }
-.sev button { --s: var(--crit); border: 1.5px solid var(--s); border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--s) 22%, transparent), color-mix(in srgb, var(--s) 6%, transparent)); padding: 12px 12px; text-align: left; min-height: 150px; display: flex; flex-direction: column; gap: 2px;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--s) 25%, transparent), inset 0 0 18px color-mix(in srgb, var(--s) 12%, transparent); }
-.sev button.on { outline: 2px solid #fff; outline-offset: 2px; }
-.sev .ic { width: 26px; height: 26px; color: var(--s); filter: drop-shadow(0 0 5px var(--s)); }
-.sev .cb { display: flex; align-items: center; gap: 8px; }
-.sev .nm { font: 700 15px 'Exo 2', sans-serif; color: var(--s); }
-.sev .tp { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--s) 30%, transparent); }
-.sev .tp span { display: grid; grid-template-columns: minmax(0, 1fr) 42px; grid-template-areas: 'n v' 'b v'; gap: 3px 8px; align-items: center; font-size: 11.5px; }
-.sev .tp em { grid-area: n; font-style: normal; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sev .tp strong { grid-area: v; text-align: right; font: 600 12px 'Exo 2', sans-serif; }
-.sev .tp i { grid-area: b; height: 4px; border-radius: 2px; background: var(--s); opacity: .85; }
-.sev b { display: block; font: 700 28px/1.15 'Exo 2', sans-serif; }
-.sev small { color: var(--ink2); font-size: 11.5px; }
-.tl { display: flex; flex-direction: column; position: relative; }
-.tl::before { content: ''; position: absolute; left: 61px; top: 10px; bottom: 10px; width: 2px; background: linear-gradient(var(--neon), rgba(34,211,238,.1)); }
-.tl .it { display: grid; grid-template-columns: 46px 14px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 6px 0; }
-.tl .h { font: 600 13px 'Exo 2', sans-serif; color: var(--ink2); }
-.tl .p { width: 12px; height: 12px; border-radius: 50%; background: var(--s); box-shadow: 0 0 8px var(--s); position: relative; z-index: 1; }
-.tl .t b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tl .t small { color: var(--ink3); font-size: 11.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pill { --s: var(--crit); display: inline-block; border: 1px solid var(--s); color: var(--s); background: color-mix(in srgb, var(--s) 14%, transparent); border-radius: 5px; padding: 2px 10px; font: 600 12px 'Exo 2', sans-serif; min-width: 66px; text-align: center; white-space: nowrap; }
-.rk { display: flex; flex-direction: column; gap: 4px; }
-.rk button { display: grid; grid-template-columns: 28px minmax(80px, 140px) minmax(0, 1fr) 44px; gap: 10px; align-items: center; background: none; border: 0; padding: 5px 4px; border-radius: 6px; text-align: left; min-height: 36px; }
-.rk button:hover, .rk button.on { background: rgba(34,229,132,.07); }
-.rk .pos { font: 700 17px 'Exo 2', sans-serif; color: var(--ink2); } .rk .pos sup { font-size: 10px; }
-.rk .nm { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rk .br { height: 10px; border-radius: 0 5px 5px 0; background: linear-gradient(90deg, #13C46D, #2BF59A); box-shadow: 0 0 10px rgba(34,229,132,.45); }
-.rk .n { font: 700 15px 'Exo 2', sans-serif; text-align: right; }
-
-/* tabela */
-.scroll { overflow: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th { text-align: left; background: #0A2230; color: var(--ink2); font: 600 12.5px 'Exo 2', sans-serif; padding: 8px; border-bottom: 1px solid #0F2C3A; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
-td { padding: 7px 8px; border-bottom: 1px solid #0F2C3A; white-space: nowrap; }
-tr:hover td { background: rgba(34,211,238,.04); }
-.ni { color: var(--ink3); font-style: italic; }
-.ev { display: flex; gap: 9px; align-items: center; } .ev .ic { width: 18px; height: 18px; color: var(--s); }
-.olho { background: rgba(34,211,238,.08); border: 1px solid #1B4A5E; border-radius: 6px; width: 40px; height: 30px; display: grid; place-items: center; color: var(--neon); }
-.olho[disabled] { opacity: .3; cursor: default; }
-.loc { display: flex; gap: 6px; align-items: center; } .loc .ic { width: 15px; height: 15px; color: var(--neon); flex: none; }
-.mais { background: none; border: 0; color: var(--neon); font-weight: 600; font-size: 12.5px; padding: 10px 4px 0; }
-.btn2 { background: rgba(34,211,238,.08); border: 1px solid #1B4A5E; border-radius: 6px; padding: 6px 12px; color: var(--neon); font: 600 13px 'Exo 2', sans-serif; margin-left: 12px; min-height: 34px; }
-
-#carga { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(3,13,20,.9); font: 600 15px 'Exo 2', sans-serif; color: var(--neon); }
-#carga .b { width: 240px; height: 4px; background: var(--grade); border-radius: 2px; overflow: hidden; margin: 12px auto 6px; }
-#carga .b i { display: block; height: 100%; width: 0; background: var(--neon); box-shadow: 0 0 10px var(--neon); }
-#carga small { color: var(--ink3); font: 12px 'Plus Jakarta Sans', sans-serif; }
-#erro { display: none; margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--crit); border-radius: 8px; background: rgba(255,77,94,.08); }
-
-@media (max-width: 1250px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .meio, .baixo { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 700px) {
-  main, .cab { padding-left: 12px; padding-right: 12px; }
-  .cab h1 { font-size: 21px; } .emb, .globo { display: none; }
-  .kpis { grid-template-columns: minmax(0, 1fr); } .sev { grid-template-columns: minmax(0, 1fr); }
-  .filtros .f { border-right: 0; padding: 4px; } .aplicar { margin: 6px 0 0; width: 100%; justify-content: center; }
-  .rosca { grid-template-columns: 120px minmax(0, 1fr); } #mapa { height: 380px; }
-}
+.abas { display: inline-flex; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; background: #06151F; }
+.abas button { background: none; border: 0; padding: 6px 16px; font: 600 13px 'Exo 2', sans-serif; color: var(--ink2); min-height: 34px; }
+.abas button.on { background: var(--neon); color: #03222B; box-shadow: 0 0 14px rgba(34,211,238,.45); }
 </style>
 </head>
 <body>
 
-<header class="cab">
-  <div class="emb"><svg viewBox="0 0 64 64" width="54" height="54" fill="none" stroke="currentColor" stroke-width="2"><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" opacity=".55"/><path d="M32 11 50 21.5v21L32 53 14 42.5v-21Z"/><path d="M22 36c2-7 18-7 20 0M26 40c2-3 10-3 12 0" stroke-linecap="round"/><circle cx="32" cy="31" r="3" fill="currentColor"/></svg></div>
-  <div class="esq"><h1>Central de Eventos de Telemetria</h1><div class="lin"></div></div>
-  <svg class="globo" viewBox="0 0 340 160" fill="none" stroke="currentColor"><circle cx="250" cy="170" r="150"/><ellipse cx="250" cy="170" rx="150" ry="60"/><ellipse cx="250" cy="170" rx="150" ry="110"/><ellipse cx="250" cy="170" rx="60" ry="150"/><ellipse cx="250" cy="170" rx="110" ry="150"/><path d="M100 170h300"/></svg>
+<style>
+  html { overflow-x: clip; }
+  .fundo-tec { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  body { background: transparent; }
+  html { background: radial-gradient(1100px 560px at 82% -12%, rgba(34,211,238,.13), transparent 60%), radial-gradient(900px 520px at -8% 108%, rgba(16,207,201,.08), transparent 60%),
+    linear-gradient(rgba(34,211,238,.035) 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(90deg, rgba(34,211,238,.035) 1px, transparent 1px) 0 0 / 48px 48px, #04111A; }
+  .fundo-tec .rota { fill: none; stroke: #22D3EE; stroke-width: 1.4; opacity: .16; stroke-dasharray: 2 10; stroke-linecap: round; animation: fluxo 18s linear infinite; }
+  .fundo-tec .rota.b { stroke: #10CFC9; animation-duration: 24s; }
+  .fundo-tec .via { fill: none; stroke: #22D3EE; stroke-width: 1; opacity: .07; }
+  .fundo-tec .ping { fill: #22D3EE; opacity: .35; }
+  .fundo-tec .onda { fill: none; stroke: #22D3EE; stroke-width: 1.2; opacity: 0; animation: onda 4.5s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .fundo-tec .onda.d2 { animation-delay: 1.5s; } .fundo-tec .onda.d3 { animation-delay: 3s; }
+  .fundo-tec .gauge { fill: none; stroke: #22D3EE; opacity: .10; }
+  .fundo-tec .traco { fill: none; stroke: #22E584; stroke-width: 1.4; opacity: .14; stroke-dasharray: 1400; animation: traco 9s linear infinite; }
+  .fundo-tec .circ { fill: none; stroke: #22D3EE; stroke-width: 1; opacity: .09; }
+  .fundo-tec text { font: 600 11px 'Exo 2', sans-serif; fill: #22D3EE; opacity: .16; letter-spacing: 2px; }
+  @keyframes fluxo { to { stroke-dashoffset: -240; } }
+  @keyframes onda { 0% { opacity: .35; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes traco { from { stroke-dashoffset: 1400; } to { stroke-dashoffset: 0; } }
+</style>
+<svg class="fundo-tec" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <!-- malha de vias -->
+  <path class="via" d="M-20 640 C 180 600 260 700 420 660 S 700 520 860 560 S 1160 700 1320 640 S 1560 520 1640 560"/>
+  <path class="via" d="M120 1020 C 160 860 300 820 360 700 S 420 420 560 360 S 820 300 900 160 S 1000 -20 1060 -40"/>
+  <path class="via" d="M1640 860 C 1480 820 1380 900 1240 880 S 1000 760 940 820 S 760 980 700 1040"/>
+  <!-- rotas com fluxo -->
+  <path class="rota" d="M-20 640 C 180 600 260 700 420 660 S 700 520 860 560 S 1160 700 1320 640 S 1560 520 1640 560"/>
+  <path class="rota b" d="M120 1020 C 160 860 300 820 360 700 S 420 420 560 360 S 820 300 900 160 S 1000 -20 1060 -40"/>
+  <path class="rota" d="M1640 860 C 1480 820 1380 900 1240 880 S 1000 760 940 820 S 760 980 700 1040"/>
+  <!-- pontos de GPS com pulso de sinal -->
+  <g transform="translate(420 660)"><circle class="ping" r="4"/><circle class="onda" r="26"/><circle class="onda d2" r="26"/></g>
+  <g transform="translate(860 560)"><circle class="ping" r="4"/><circle class="onda d2" r="26"/><circle class="onda d3" r="26"/></g>
+  <g transform="translate(560 360)"><circle class="ping" r="4"/><circle class="onda d3" r="26"/><circle class="onda" r="26"/></g>
+  <g transform="translate(1240 880)"><circle class="ping" r="4"/><circle class="onda" r="26"/><circle class="onda d3" r="26"/></g>
+  <g transform="translate(1320 640)"><circle class="ping" r="4"/><circle class="onda d2" r="26"/></g>
+  <!-- antena / sinal (canto superior) -->
+  <g transform="translate(1480 120)" class="circ"><circle r="40"/><circle r="80"/><circle r="120"/><circle r="160"/><path d="M-170 0H170M0 -170V170"/></g>
+  <!-- velocímetro (performance) -->
+  <g transform="translate(1460 1010)">
+    <path class="gauge" stroke-width="2" d="M-300 0 A300 300 0 0 1 300 0"/>
+    <path class="gauge" stroke-width="10" stroke-dasharray="3 18" d="M-270 0 A270 270 0 0 1 270 0"/>
+    <path class="gauge" stroke-width="1.5" d="M-220 0 A220 220 0 0 1 220 0"/>
+    <path class="gauge" stroke-width="3" d="M0 0 L-150 -170" style="opacity:.16"/>
+    <text x="-120" y="-232">RPM</text><text x="60" y="-150">KM/H</text>
+  </g>
+  <!-- traço de telemetria -->
+  <path class="traco" d="M0 940 H180 l14 -30 l16 60 l14 -80 l16 50 l12 -20 H420 l10 -18 l12 36 l10 -18 H700 l14 -40 l16 80 l14 -60 l12 20 H980"/>
+  <!-- leitura de chip / circuito (canto inferior esquerdo) -->
+  <g class="circ" transform="translate(60 150)"><rect x="-26" y="-26" width="52" height="52" rx="6"/><path d="M-26 -12h-30M-26 12h-30M26 -12h40v-60M26 12h70M-12 -26v-40M12 26v50h40"/><circle cx="-56" cy="-12" r="3"/><circle cx="-56" cy="12" r="3"/><circle cx="66" cy="-72" r="3"/><circle cx="96" cy="12" r="3"/></g>
+  <text x="40" y="250">TELEMETRIA · GPS · RPM · VELOCIDADE</text>
+</svg>
+
+<style>
+  .cab { display: flex; align-items: center; gap: 18px; padding-top: 16px; padding-bottom: 12px; flex-wrap: wrap; }
+  .marca { display: flex; align-items: center; gap: 12px; padding-right: 18px; border-right: 1px solid var(--linha); }
+  .marca img { height: 51px; width: auto; display: block; filter: drop-shadow(0 0 10px rgba(16,207,201,.35)); }
+  .titulo { display: flex; align-items: center; gap: 12px; flex: 1; }
+  .titulo .ic { width: 34px; height: 34px; color: var(--neon); filter: drop-shadow(0 0 8px rgba(34,211,238,.6)); }
+  .titulo h1 { font: 700 27px/1.1 'Exo 2', sans-serif; color: #fff; text-shadow: 0 0 16px rgba(34,211,238,.35); }
+  .titulo p { margin: 2px 0 0; color: var(--ink2); font-size: 14px; }
+  .acoes { display: flex; gap: 10px; }
+  .acoes button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--borda); background: rgba(10,37,51,.9); color: #fff; display: grid; place-items: center; box-shadow: 0 0 12px rgba(34,211,238,.12); }
+  .acoes button:hover { border-color: var(--neon); color: var(--neon); }
+</style>
+<header class="wrap cab">
+  <div class="marca" id="marca"><img src="data:image/png;base64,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" alt="Univale Transportes" width="150" height="51"></div>
+  <div class="titulo">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M5 19a10 10 0 0 1 0-14M8 16a6 6 0 0 1 0-8"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M9 21h6"/></svg>
+    <div><h1>Central de Eventos de Telemetria</h1><p>Monitoramento, análise e gestão de eventos da frota</p></div>
+  </div>
+  <div class="acoes">
+    <button id="bAtualizar" title="Atualizar dados" aria-label="Atualizar dados"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    <button id="bTela" title="Tela cheia" aria-label="Tela cheia"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="bExcel" title="Exportar eventos filtrados para Excel" aria-label="Exportar para Excel"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  </div>
 </header>
 
-<main>
-  <div id="erro"></div>
+<main class="wrap" style="padding-bottom:36px">
+  <div id="erro" style="display:none;margin-bottom:14px;padding:14px 16px;border:1px solid var(--seg);border-radius:10px;background:rgba(255,77,94,.08)"></div>
 
-  <div class="hud" style="margin-bottom:14px"><div class="in" style="padding:10px 12px">
-    <div class="filtros">
-      <div class="f"><label for="fSet"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>Setor</label><select id="fSet"><option value="">Todos os setores</option></select></div>
-      <div class="f"><label for="fMot"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Motorista</label><div class="auto"><input id="fMot" placeholder="Digite o nome do motorista" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sMot"><div class="sug" id="sMot" role="listbox"></div></div></div>
-      <div class="f"><label for="fVei"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M3 11h18M7 17v2M17 17v2"/></svg>Veículo</label><select id="fVei"><option value="">Todos os veículos</option></select></div>
-      <div class="f"><label for="fEv"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Eventos</label><select id="fEv"><option value="">Todos os eventos</option></select></div>
-      <div class="f"><label for="fPer"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Período</label><select id="fPer"></select></div>
-      <button class="aplicar" id="bAplicar"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8Z"/></svg>Aplicar filtros</button>
-      <button class="limpa" id="bLimpa">limpar</button>
-    </div>
-  </div></div>
+<style>
+  .filtros { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; }
+  .campo { position: relative; flex: 1 1 190px; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 0 10px; align-items: center; background: #06151F; border: 1px solid #1C4A5E; border-radius: 8px; padding: 6px 12px; min-height: 52px; }
+  .campo:focus-within { border-color: var(--neon); box-shadow: 0 0 10px rgba(34,211,238,.25); }
+  .campo > .ic { grid-row: span 2; color: #fff; }
+  .campo label { font: 600 13px 'Exo 2', sans-serif; color: #fff; line-height: 1.2; }
+  .campo select, .campo input { appearance: none; -webkit-appearance: none; background: transparent; border: 0; padding: 0 22px 0 0; font-size: 13.5px; color: var(--ink2); width: 100%; min-height: 22px; outline: none; }
+  .campo select option { background: #0A2533; color: var(--ink); }
+  .campo .seta { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #fff; pointer-events: none; }
+  .btA { display: flex; align-items: center; gap: 8px; background: var(--neon); color: #03222B; border: 0; border-radius: 8px; padding: 0 22px; font: 700 15px 'Exo 2', sans-serif; min-height: 52px; box-shadow: 0 0 18px rgba(34,211,238,.4); }
+  .btL { display: flex; align-items: center; gap: 8px; background: transparent; color: #fff; border: 1px solid #2B6077; border-radius: 8px; padding: 0 18px; font: 600 14px 'Exo 2', sans-serif; min-height: 52px; }
+  .sug { position: fixed; z-index: 3000; background: #0A2533; border: 1px solid #1C4A5E; border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.55); display: none; max-height: 320px; overflow: auto; }
+  .sug.on { display: block; }
+  .sug button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; background: none; border: 0; text-align: left; padding: 8px 12px; font-size: 13.5px; min-height: 42px; align-items: center; }
+  .sug button:hover, .sug button.foco { background: rgba(34,211,238,.12); }
+  .sug small { color: var(--ink3); white-space: nowrap; font-size: 12px; }
+  .sug em { font-style: normal; font-size: 11.5px; color: var(--ink3); grid-column: 1; }
+  .sug mark { background: none; color: var(--neon); font-weight: 700; }
+</style>
+  <div class="painel filtros">
+    <div class="campo"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><label for="fSet">Setor</label><select id="fSet"><option value="">Todos os setores</option></select><svg class="ic seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="campo"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><label for="fMot">Motorista</label><input id="fMot" placeholder="Digite o nome" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sMot"><svg class="ic seta" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></div>
+    <div class="campo"><svg class="ic" viewBox="0 0 24 24"><path d="M5 17h14V8a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3Z"/><path d="M5 12h14M7 17v2.5M17 17v2.5"/></svg><label for="fVei">Veículo</label><select id="fVei"><option value="">Todos os veículos</option></select><svg class="ic seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="campo"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></svg><label for="fEv">Eventos</label><select id="fEv"><option value="">Todos os eventos</option></select><svg class="ic seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="campo"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><label for="fPer">Período</label><select id="fPer"></select><svg class="ic seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+    <button class="btA" id="bAplicar"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8Z"/></svg>Aplicar filtros</button>
+    <button class="btL" id="bLimpa"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Limpar</button>
+  </div>
+  <div class="sug" id="sMot" role="listbox"></div>
 
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
+  .kpi { --k: var(--neon); display: grid; grid-template-columns: 50px auto minmax(0, 1fr); grid-template-areas: 'i r r' 'i v v' 'i d s'; gap: 0 8px; align-items: center; padding: 12px 14px;
+    border-color: color-mix(in srgb, var(--k) 70%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--k) 18%, transparent), inset 0 0 22px color-mix(in srgb, var(--k) 7%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--k) 12%, #071C27), #071C27 70%); }
+  .kpi .ic { grid-area: i; width: 38px; height: 38px; color: var(--k); stroke-width: 1.6; filter: drop-shadow(0 0 7px var(--k)); }
+  .kpi .r { grid-area: r; font: 600 14px 'Exo 2', sans-serif; color: #fff; line-height: 1.2; }
+  .kpi .v { grid-area: v; font: 700 30px/1.15 'Exo 2', sans-serif; color: #fff; }
+  .kpi .d { grid-area: d; align-self: start; font: 700 13px 'Exo 2', sans-serif; white-space: nowrap; line-height: 1.35; }
+  .kpi .s { grid-area: s; font-size: 11.5px; color: var(--ink2); line-height: 1.25; }
+  #cmp { font-size: 12.5px; color: var(--ink2); margin: 0 0 12px; text-align: right; min-height: 18px; }
+</style>
   <div class="kpis">
-    <div class="hud"><div class="in kpi2"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></div><div class="rot">Eventos (total)</div><div class="dl" id="d1"></div><div class="val" id="v1">—</div></div></div>
-    <div class="hud"><div class="in kpi2"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M5 17h14V8a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3Z"/><path d="M5 12h14M7 17v2.5M17 17v2.5"/></svg></div><div class="rot">Veículos com evento</div><div class="dl" id="d2"></div><div class="val" id="v2">—</div></div></div>
-    <div class="hud"><div class="in kpi2"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></svg></div><div class="rot">Motoristas ativos</div><div class="dl" id="d3"></div><div class="val" id="v3">—</div></div></div>
-    <div class="hud"><div class="in kpi2 crit"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></svg></div><div class="rot">Eventos de segurança</div><div class="dl" id="d4"></div><div class="val" id="v4">—</div></div></div>
-    <div class="hud"><div class="in kpi2 ok"><div class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div><div class="rot">Dentro do limite de velocidade</div><div class="dl" id="d5"></div><div class="val" id="v5">—</div></div></div>
+    <div class="painel kpi" style="--k:#22D3EE"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><div class="r">Total de eventos</div><div class="v" id="v1">—</div><div class="d" id="d1"></div><div class="s" id="s1"></div></div>
+    <div class="painel kpi" style="--k:var(--seg)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="M12 8v5M12 16v.5"/></svg><div class="r">Eventos de segurança</div><div class="v" id="v2">—</div><div class="d" id="d2"></div><div class="s" id="s2"></div></div>
+    <div class="painel kpi" style="--k:var(--perf)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg><div class="r">Eventos de performance</div><div class="v" id="v3">—</div><div class="d" id="d3"></div><div class="s" id="s3"></div></div>
+    <div class="painel kpi" style="--k:#22D3EE"><svg class="ic" viewBox="0 0 24 24"><path d="M5 17h14V8a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3Z"/><path d="M5 12h14M7 17v2.5M17 17v2.5"/></svg><div class="r">Eventos por veículo</div><div class="v" id="v4">—</div><div class="d" id="d4"></div><div class="s" id="s4"></div></div>
+    <div class="painel kpi" style="--k:var(--reinc)"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14h1a4 4 0 0 1 4 4v1"/></svg><div class="r">Motoristas reincidentes</div><div class="v" id="v5">—</div><div class="d" id="d5"></div><div class="s" id="s5"></div></div>
+    <div class="painel kpi" style="--k:var(--ok)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><div class="r">Dentro do limite de velocidade</div><div class="v" id="v6">—</div><div class="d" id="d6"></div><div class="s" id="s6"></div></div>
   </div>
   <p id="cmp"></p>
 
+<style>
+  .meio { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+  .lado { display: grid; grid-template-rows: auto auto; gap: 14px; align-content: start; }
+  #mapa { height: 500px; border-radius: 10px; background: #020A10; border: 1px solid var(--linha); position: relative; }
+  .leaflet-container { background: #020A10; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .osm-escuro { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.35); }
+  .leaflet-control-zoom a { background: rgba(10,37,51,.95) !important; color: #fff !important; border-color: #1C4A5E !important; width: 34px !important; height: 34px !important; line-height: 34px !important; }
+  .leaflet-control-attribution { background: rgba(4,17,26,.7) !important; color: var(--ink3) !important; font-size: 10px; }
+  .leaflet-control-attribution a { color: var(--ink2) !important; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0A2533; color: var(--ink); border: 1px solid #1C4A5E; }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.45; }
+  .leaflet-popup-content b { color: #fff; }
+  .pq { display: grid; place-items: center; border-radius: 50%; font: 700 13px 'Exo 2', sans-serif; color: #fff; border: 2.5px solid #fff; background: rgba(4,17,26,.85); box-shadow: 0 0 0 3px rgba(4,17,26,.6), 0 0 14px var(--c); }
+  .leg-mapa { position: absolute; right: 12px; bottom: 24px; z-index: 500; background: rgba(4,17,26,.92); border: 1px solid #1C4A5E; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; color: #fff; min-width: 190px; }
+  .leg-mapa i.grad { display: block; height: 10px; border-radius: 5px; margin: 6px 0 4px; background: linear-gradient(90deg, #22c55e, #facc15, #f97316, #ef4444); }
+  .leg-mapa .ext { display: flex; justify-content: space-between; color: var(--ink2); font-size: 11.5px; }
+  .leg-mapa .cat { display: flex; gap: 12px; margin-top: 4px; } .leg-mapa .cat span { display: inline-flex; gap: 6px; align-items: center; }
+  .leg-mapa .cat i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; }
+  .aviso-mapa { position: absolute; inset: 0; z-index: 600; display: none; place-items: center; text-align: center; padding: 30px; color: var(--ink2); background: rgba(2,10,16,.85); }
+  #evol { position: relative; height: 210px; }
+  #evol svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .rosca { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .rosca svg text { font-family: 'Exo 2', sans-serif; }
+  .legd { display: flex; flex-direction: column; gap: 2px; }
+  .legd button { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: none; border: 0; padding: 5px 6px; border-radius: 6px; font-size: 13.5px; color: var(--ink); text-align: left; min-height: 32px; }
+  .legd button:hover:not([disabled]), .legd button.on { background: rgba(34,211,238,.08); }
+  .legd i { width: 11px; height: 11px; border-radius: 50%; }
+  .legd span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .legd b { font: 700 13.5px 'Exo 2', sans-serif; white-space: nowrap; color: #fff; } .legd b small { color: var(--ink3); font-weight: 500; }
+</style>
   <div class="meio">
-    <div class="hud"><div class="in">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg><div><h2>Mapa de Calor de Eventos</h2><div style="font-size:12px;color:var(--ink2)" id="subMapa"></div></div></div>
-      <div id="mapa"><div class="leg-mapa">Densidade de eventos<i></i><span><b>Baixa</b><b>Média</b><b>Alta</b></span></div><div class="aviso-mapa" id="avisoMapa"></div></div>
-    </div></div>
-    <div class="dir">
-      <div class="hud"><div class="in">
-        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Tipos de Eventos</h2><span class="sub">clique para filtrar</span></div>
-        <div class="rosca"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Tipos de eventos"></svg><div class="legd" id="legd"></div></div>
-      </div></div>
-      <div class="hud"><div class="in">
-        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg><h2>Evolução Diária de Eventos</h2><span class="sub">clique num dia</span></div>
+    <section class="painel">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <div><h2>Mapa de Calor de Eventos</h2><div class="sub" id="subMapa"></div></div>
+        <div class="dir"><div class="abas" id="abasMapa"><button data-m="calor" class="on">Calor</button><button data-m="pontos">Pontos</button></div></div></div>
+      <div id="mapa"><div class="leg-mapa" id="legMapa"></div><div class="aviso-mapa" id="avisoMapa"></div></div>
+    </section>
+    <div class="lado">
+      <section class="painel">
+        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Evolução Diária de Eventos</h2><div class="dir">Total: <b id="totEvol">—</b> eventos</div></div>
         <div id="evol"></div>
-      </div></div>
+      </section>
+      <section class="painel">
+        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><h2>Tipos de Eventos</h2><div class="dir">clique para filtrar</div></div>
+        <div class="rosca"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Tipos de eventos"></svg><div class="legd" id="legd"></div></div>
+      </section>
     </div>
   </div>
 
+<style>
+  .baixo { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.55fr) minmax(0, 1.05fr); gap: 14px; }
+  .rk { display: flex; flex-direction: column; gap: 2px; }
+  .rk button { display: grid; grid-template-columns: 26px minmax(0, 1fr) 46px; grid-template-areas: 'p n q' 'p b q'; gap: 3px 10px; align-items: center; background: none; border: 0; padding: 6px 4px; border-radius: 8px; text-align: left; min-height: 46px; }
+  .rk button:hover, .rk button.on { background: rgba(34,211,238,.07); }
+  .rk .p { grid-area: p; font: 700 15px 'Exo 2', sans-serif; color: var(--ink); }
+  .rk .n { grid-area: n; font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rk .n small { font-weight: 500; color: var(--ink3); font-size: 12px; margin-left: 6px; }
+  .rk .b { grid-area: b; height: 9px; background: #0F3242; border-radius: 5px; overflow: hidden; }
+  .rk .b i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #0FB5C9, #22D3EE); box-shadow: 0 0 10px rgba(34,211,238,.5); }
+  .rk .q { grid-area: q; font: 700 15px 'Exo 2', sans-serif; text-align: right; color: #fff; }
+  .scroll { overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; background: #0C2A3A; color: #DCEEF3; font: 700 12.5px 'Exo 2', sans-serif; padding: 8px; border-bottom: 1px solid var(--linha); white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+  td { padding: 8px; border-bottom: 1px solid #123445; white-space: nowrap; color: var(--ink); }
+  tr:hover td { background: rgba(34,211,238,.04); }
+  .ni { color: var(--ink3); font-style: italic; }
+  .evt { display: inline-flex; gap: 8px; align-items: center; color: var(--c); font-weight: 600; }
+  .evt .ic { width: 17px; height: 17px; }
+  .loc { display: inline-flex; gap: 6px; align-items: center; max-width: 230px; overflow: hidden; text-overflow: ellipsis; } .loc .ic { width: 15px; height: 15px; color: var(--ink2); flex: none; }
+  .olho { background: rgba(34,211,238,.08); border: 1px solid #1C4A5E; border-radius: 6px; width: 36px; height: 28px; display: grid; place-items: center; color: var(--neon); }
+  .olho .ic { width: 17px; height: 17px; } .olho[disabled] { opacity: .3; cursor: default; }
+  .set { display: flex; flex-direction: column; gap: 6px; }
+  .set button { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'n q' 'b b' 'x x'; gap: 4px 10px; text-align: left; background: rgba(6,21,31,.6); border: 1px solid var(--linha); border-radius: 9px; padding: 9px 12px; min-height: 64px; }
+  .set button:hover { border-color: #2B6077; } .set button.on { border-color: var(--neon); box-shadow: 0 0 12px rgba(34,211,238,.25); }
+  .set .n { grid-area: n; font: 700 14.5px 'Exo 2', sans-serif; color: #fff; }
+  .set .n small { font: 600 12px 'Exo 2', sans-serif; color: var(--ink3); margin-right: 6px; }
+  .set .q { grid-area: q; font: 700 16px 'Exo 2', sans-serif; color: #fff; text-align: right; }
+  .set .q small { font: 500 11.5px 'Plus Jakarta Sans', sans-serif; color: var(--ink2); }
+  .set .b { grid-area: b; display: flex; gap: 2px; height: 9px; background: #0F3242; border-radius: 5px; overflow: hidden; }
+  .set .b i { display: block; height: 100%; }
+  .set .x { grid-area: x; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); }
+  .set .x b { color: #fff; font-weight: 700; }
+  .set .x .sg { color: #FF8F99; } .set .x .pf { color: #F9CF74; }
+</style>
   <div class="baixo">
-    <div class="hud"><div class="in">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" opacity=".7"/></svg><h2>Segurança × Performance</h2><span class="sub">clique para filtrar</span></div>
-      <div class="sev" id="sev"></div>
-    </div></div>
-    <div class="hud"><div class="in">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h2>Linha do Tempo de Ocorrências</h2><span class="sub">mais recentes</span></div>
-      <div class="tl" id="tl"></div>
-    </div></div>
-    <div class="hud"><div class="in">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><h2>Ranking de Motoristas</h2><span class="sub">mais eventos · clique para filtrar</span></div>
+    <section class="painel">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><h2>Ranking</h2>
+        <div class="dir"><div class="abas" id="abasRk"><button data-r="mot" class="on">Motoristas</button><button data-r="vei">Veículos</button></div></div></div>
       <div class="rk" id="rk"></div>
-    </div></div>
+      <button class="link" id="bRkTodos" style="margin-top:6px"></button>
+    </section>
+    <section class="painel">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><h2>Últimos Eventos Registrados</h2><div class="dir"><span id="nTab"></span></div></div>
+      <div class="scroll" style="max-height:470px"><table><thead><tr><th>Data / Hora</th><th>Veículo</th><th>Motorista</th><th>Setor</th><th>Evento</th><th>Velocidade</th><th>Localização</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+      <button class="link" id="bMais" style="margin-top:8px;display:none"></button>
+    </section>
+    <section class="painel">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2>Ranking de Setores</h2><div class="dir">clique para filtrar</div></div>
+      <div class="set" id="set"></div>
+    </section>
   </div>
-
-  <div class="hud"><div class="in">
-    <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg><h2>Últimos Eventos</h2><span class="sub" id="nTab"></span><button class="btn2" id="bExcel">Exportar Excel</button></div>
-    <div class="scroll" style="max-height:440px"><table><thead><tr><th>Horário</th><th>Motorista</th><th>Veículo</th><th>Evento</th><th>Velocidade</th><th>RPM</th><th>Localização</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
-    <button class="mais" id="bMais" style="display:none"></button>
-  </div></div>
 </main>
 
-<div id="carga"><div style="text-align:center">Carregando eventos…<div class="b"><i></i></div><small id="cargaTxt"></small></div></div>
+<div id="carga" style="position:fixed;inset:0;z-index:4000;display:grid;place-items:center;background:rgba(4,17,26,.92);font:600 15px 'Exo 2',sans-serif;color:var(--neon)">
+  <div style="text-align:center">Carregando eventos…<div style="width:240px;height:4px;background:#0F2D3B;border-radius:2px;overflow:hidden;margin:12px auto 6px"><i id="cargaBarra" style="display:block;height:100%;width:0;background:var(--neon)"></i></div><small id="cargaTxt" style="color:var(--ink3);font:12px 'Plus Jakarta Sans',sans-serif"></small></div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -249,10 +292,9 @@ tr:hover td { background: rgba(34,211,238,.04); }
 const API_URL = 'https://script.google.com/macros/s/AKfycbxsbkvsaa6wZbSbPkrfMbpb_J8PraxEk1sS1kPPAY18PShvEthlo5oCmO6aJRObScJ_JQ/exec';
 
 // Categorias: SEGURANÇA = freada brusca, curva e desengrenado (inclusive "na chuva"); PERFORMANCE = todo o resto
-const CAT = [
-  ['seg', 'Segurança', 'var(--seg)', /FREADA BRUSCA|^CURVA|DESENGRENADO/],
-  ['perf', 'Performance', 'var(--perf)', /./]
-];
+const CAT = [['seg', 'Segurança', '#FF4D5E', /FREADA BRUSCA|^CURVA|DESENGRENADO/], ['perf', 'Performance', '#F5B83D', /./]];
+// Reincidente (provisório): motorista com evento de segurança em 3 dias diferentes ou mais no mês
+const REINC_DIAS = 3;
 const CORES = ['#338ced', '#00a888', '#9887ef', '#e24d8b'], OUTROS = '#4A6573';   // rosca: paleta validada para daltonismo
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -261,6 +303,7 @@ const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const $ = id => document.getElementById(id);
 const fmt = n => Number(n || 0).toLocaleString('pt-BR');
 const f1 = n => Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const f2 = n => Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = (a, b) => b ? (100 * a / b).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
@@ -269,7 +312,12 @@ const sem = d => SEMANA[new Date(d + 'T12:00:00').getDay()];
 const cap = s => { s = String(s || ''); return s.charAt(0) + s.slice(1).toLowerCase(); };
 const curto = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? cap(p[0]) + ' ' + p[p.length - 1].charAt(0) + '.' : cap(n); };
 const contar = (L, f) => { const o = new Map(); L.forEach(l => { const k = f(l); o.set(k, (o.get(k) || 0) + 1); }); return [...o].sort((a, b) => b[1] - a[1]); };
+const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const cat = ev => CAT.find(c => c[3].test(ev));
+const excesso = l => /EXCESSO VEL/.test(l.evento);
+// velocidade em km/h; o limite da via só aparece no evento de excesso de velocidade
+const velTxt = l => l.vel == null ? '' : l.vel + ' km/h' + (excesso(l) && l.lim ? ' <span style="color:var(--ink3)">(limite ' + l.lim + ')</span>' : '');
+const lugar = s => String(s || '').replace(/^[\d.,]+\s*m\s*de\s*/i, '').trim();   // "2.409,67 m de Trevo Ipaba" → "Trevo Ipaba"
 const ICS = {
   vel: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg>',
   freio: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M5 6a9 9 0 0 0 0 12M19 6a9 9 0 0 1 0 12"/></svg>',
@@ -277,48 +325,40 @@ const ICS = {
   motor: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 10h3l2-3h6v3h2l2 2v4h-2v2H9l-2-2H4Z"/></svg>',
   acel: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 20 9 5h6l3 15Z"/><path d="M9.5 10h5M9 14h6"/></svg>',
   alerta: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></svg>',
-  ok: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
-  excl: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>',
   pino: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   olho: '<svg class="ic" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>'
 };
-// velocidade em km/h; o limite da via só aparece no evento de excesso de velocidade
-const excesso = l => /EXCESSO VEL/.test(l.evento);
-const velTxt = l => l.vel == null ? '' : l.vel + ' km/h' + (excesso(l) && l.lim ? ' <span style="color:var(--ink3)">(limite ' + l.lim + ')</span>' : '');
 const iconeEv = ev => /EXCESSO VEL/.test(ev) ? ICS.vel : /FREADA/.test(ev) ? ICS.freio : /CURVA/.test(ev) ? ICS.curva : /RPM|OCIOSO|TRANSMISS|DESENGREN|EMBREAGEM/.test(ev) ? ICS.motor : /ACELER/.test(ev) ? ICS.acel : ICS.alerta;
 
 /* ============================ ESTADO ============================ */
-let MOTORISTAS = [], L0 = [], DIAS = [], TODOS_DIAS = [], MES = '', temGps = false, temVel = false, limiteTab = 60, ultimaLista = [];
+let L0 = [], DIAS = [], TODOS_DIAS = [], MES = '', MOTORISTAS = [], temGps = false, limiteTab = 60, ultimaLista = [], modoMapa = 'calor', modoRk = 'mot', rkTodos = false;
 const F = { setor: '', motorista: '', frota: '', evento: '', dia: '', cat: '' };
 
 /* ============================ CARGA DA API ============================ */
 async function carregar(mes) {
   const c = $('carga'); c.style.display = 'grid'; $('cargaTxt').textContent = mes ? MESES[+mes.slice(5) - 1] + ' de ' + mes.slice(0, 4) : '';
   try {
-    const url = API_URL + (mes ? '?de=' + mes + '-01&ate=' + mes + '-31' : '');
-    const r = await fetch(url);
+    const r = await fetch(API_URL + (mes ? '?de=' + mes + '-01&ate=' + mes + '-31' : ''));
     const leitor = r.body.getReader(), partes = []; let rec = 0;
     for (;;) { const { done, value } = await leitor.read(); if (done) break; partes.push(value); rec += value.length;
-      $('cargaTxt').textContent = Math.round(rec / 1024) + ' KB recebidos'; c.querySelector('i').style.width = Math.min(95, rec / 30000) + '%'; }
+      $('cargaTxt').textContent = Math.round(rec / 1024) + ' KB recebidos'; $('cargaBarra').style.width = Math.min(95, rec / 30000) + '%'; }
     const j = JSON.parse(new TextDecoder().decode(await new Blob(partes).arrayBuffer()));
     if (!j.ok) throw new Error(j.erro || 'a API não devolveu dados');
     const k = {}; j.campos.forEach((n, i) => { k[n] = i; });
     const g = (l, n) => k[n] == null ? '' : l[k[n]];
     L0 = j.linhas.map(l => {
-      const motorista = String(g(l, 'motorista') || '').trim();
-      return { dia: String(g(l, 'dia')).slice(0, 10), dh: String(g(l, 'data_hora')), hora: num(g(l, 'hora')), placa: g(l, 'placa'), frota: String(g(l, 'frota')), setor: g(l, 'setor') || '',
-        motorista, ident: String(g(l, 'motorista_identificado')) === '1' && !!motorista, rfid: g(l, 'rfid'), evento: String(g(l, 'evento')),
+      const motorista = String(g(l, 'motorista') || '').trim(), evento = String(g(l, 'evento'));
+      return { dia: String(g(l, 'dia')).slice(0, 10), dh: String(g(l, 'data_hora')), hora: num(g(l, 'hora')), placa: g(l, 'placa'), frota: String(g(l, 'frota')), setor: g(l, 'setor') || 'Sem setor',
+        motorista, ident: String(g(l, 'motorista_identificado')) === '1' && !!motorista, rfid: g(l, 'rfid'), evento, c: cat(evento)[0],
         vel: num(g(l, 'vel_max')), lim: num(g(l, 'limite')), rpm: num(g(l, 'rpm_max')) || null, local: g(l, 'origem'), lat: num(g(l, 'lat')), lng: num(g(l, 'lng')) };
     });
     temGps = k.lat != null && L0.some(l => l.lat && l.lng);
-    temVel = k.vel_max != null;
     TODOS_DIAS = (j.dias || []).map(d => d.dia).sort();
     MES = mes || (j.ate || '').slice(0, 7);
     DIAS = [...new Set(L0.map(l => l.dia))].sort();
     $('erro').style.display = 'none';
-    montarFiltros();
     if (F.dia && DIAS.indexOf(F.dia) < 0) F.dia = '';
-    render(true);
+    montarFiltros(); render(true);
   } catch (e) {
     $('erro').style.display = 'block';
     $('erro').innerHTML = '<b>Não foi possível carregar os eventos.</b><br>' + esc(e.message) + '<br><small>Confira a API_URL no início do script e se a implantação do App da Web está com acesso "Qualquer pessoa".</small>';
@@ -326,40 +366,58 @@ async function carregar(mes) {
 }
 
 function montarFiltros() {
-  MOTORISTAS = contar(L0.filter(l => l.ident), l => l.motorista);
-  $('fSet').innerHTML = '<option value="">Todos os setores</option>' + [...new Set(L0.map(l => l.setor).filter(Boolean))].sort().map(s => '<option value="' + esc(s) + '"' + (F.setor === s ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
-  const pl = {}; L0.filter(l => !F.setor || l.setor === F.setor).forEach(l => { pl[l.frota] = l.placa; });
-  $('fVei').innerHTML = '<option value="">Todos os veículos</option>' + Object.keys(pl).sort().map(f => '<option value="' + esc(f) + '"' + (F.frota === f ? ' selected' : '') + '>' + esc(f + ' · ' + pl[f]) + '</option>').join('');
-  $('fEv').innerHTML = '<option value="">Todos os eventos</option>' + contar(L0, l => l.evento).map(([e]) => '<option value="' + esc(e) + '"' + (F.evento === e ? ' selected' : '') + '>' + esc(cap(e)) + '</option>').join('');
+  const setores = [...new Set(L0.map(l => l.setor))].sort();
+  $('fSet').innerHTML = '<option value="">Todos os setores</option>' + setores.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+  $('fSet').value = F.setor;
+  montarVeiculos();
+  $('fEv').innerHTML = '<option value="">Todos os eventos</option>' + contar(L0, l => l.evento).map(([e]) => '<option value="' + esc(e) + '">' + esc(cap(e)) + '</option>').join('');
+  $('fEv').value = F.evento;
   const meses = [...new Set(TODOS_DIAS.map(d => d.slice(0, 7)).concat(MES ? [MES] : []))].sort().reverse();
-  $('fPer').innerHTML = meses.map(m => {
-    const nome = MESES[+m.slice(5) - 1].slice(0, 3).replace(/^./, x => x.toUpperCase()) + '/' + m.slice(0, 4);
-    if (m !== MES) return '<option value="M:' + m + '">' + nome + ' · acumulado</option>';
-    return '<option value="M:' + m + '">' + nome + ' · acumulado</option>' + DIAS.slice().reverse().map(d => '<option value="D:' + d + '">&nbsp;&nbsp;' + sem(d) + ', ' + dBr(d) + '</option>').join('');
-  }).join('');
+  $('fPer').innerHTML = meses.map(m => { const nome = MESES[+m.slice(5) - 1].slice(0, 3).replace(/^./, x => x.toUpperCase()) + '/' + m.slice(0, 4);
+    return '<option value="M:' + m + '">' + nome + ' · acumulado</option>' + (m === MES ? DIAS.slice().reverse().map(d => '<option value="D:' + d + '">' + sem(d) + ', ' + dBr(d) + '</option>').join('') : ''); }).join('');
   $('fPer').value = F.dia ? 'D:' + F.dia : 'M:' + MES;
 }
+// veículos e motoristas acompanham o setor escolhido
+function montarVeiculos() {
+  const s = $('fSet').value, pl = {};
+  L0.filter(l => !s || l.setor === s).forEach(l => { pl[l.frota] = l.placa; });
+  const atual = $('fVei').value;
+  $('fVei').innerHTML = '<option value="">Todos os veículos</option>' + Object.keys(pl).sort().map(f => '<option value="' + esc(f) + '">' + esc(f + ' · ' + pl[f]) + '</option>').join('');
+  $('fVei').value = pl[atual] ? atual : '';
+  const setorDe = new Map(); L0.filter(l => l.ident).forEach(l => { const m = setorDe.get(l.motorista) || new Map(); m.set(l.setor, (m.get(l.setor) || 0) + 1); setorDe.set(l.motorista, m); });
+  MOTORISTAS = contar(L0.filter(l => l.ident && (!s || l.setor === s)), l => l.motorista).map(([m, n]) => [m, n, [...setorDe.get(m)].sort((a, b) => b[1] - a[1])[0][0]]);
+}
+$('fSet').onchange = montarVeiculos;
 
-/* ============================ BUSCA DE MOTORISTA ============================ */
-// sugestões aparecem só depois de digitar (2 letras ou mais), no máximo 8, com navegação por teclado
-const iMot = $('fMot'), sMot = $('sMot'); document.body.appendChild(sMot); let sugs = [], foco = -1;
+/* ============================ FILTROS ============================ */
+const filtrar = (ign) => L0.filter(l => (ign === 'dia' || !F.dia || l.dia === F.dia) && (ign === 'setor' || !F.setor || l.setor === F.setor) && (!F.frota || l.frota === F.frota) &&
+  (ign === 'evento' || !F.evento || l.evento === F.evento) && (!F.motorista || l.motorista === F.motorista) && (ign === 'cat' || !F.cat || l.c === F.cat));
+const sincronizar = () => { $('fSet').value = F.setor; montarVeiculos(); $('fVei').value = F.frota; $('fMot').value = F.motorista; $('fEv').value = F.evento; $('fPer').value = F.dia ? 'D:' + F.dia : 'M:' + MES; };
+$('bAplicar').onclick = () => {
+  F.setor = $('fSet').value; F.motorista = $('fMot').value.trim().toUpperCase(); F.frota = $('fVei').value; F.evento = $('fEv').value;
+  const p = $('fPer').value;
+  if (p.startsWith('M:') && p.slice(2) !== MES) { F.dia = ''; carregar(p.slice(2)); return; }
+  F.dia = p.startsWith('D:') ? p.slice(2) : '';
+  render();
+};
+$('bLimpa').onclick = () => { Object.keys(F).forEach(k => { F[k] = ''; }); fecharSug(); sincronizar(); render(true); };
+$('bAtualizar').onclick = () => carregar(MES);
+$('bTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
+
+/* ============================ BUSCA DE MOTORISTA (sugestões ao digitar) ============================ */
+const iMot = $('fMot'), sMot = $('sMot'); let sugs = [], foco = -1;
 const fecharSug = () => { sMot.classList.remove('on'); iMot.setAttribute('aria-expanded', 'false'); foco = -1; };
-const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+function posSug() { const r = iMot.closest('.campo').getBoundingClientRect(); sMot.style.left = r.left + 'px'; sMot.style.top = (r.bottom + 4) + 'px'; sMot.style.width = Math.max(r.width, 320) + 'px'; }
 function mostrarSug() {
   const q = semAcento(iMot.value.trim());
   if (q.length < 2) { fecharSug(); return; }
-  const base = F.setor ? new Set(L0.filter(l => l.setor === F.setor && l.ident).map(l => l.motorista)) : null;
-  sugs = MOTORISTAS.filter(([m]) => (!base || base.has(m)) && semAcento(m).includes(q)).slice(0, 8);
-  if (!sugs.length) { sMot.innerHTML = '<div class="vazio" style="padding:8px 10px">Nenhum motorista encontrado</div>'; posicionarSug(); sMot.classList.add('on'); return; }
+  sugs = MOTORISTAS.filter(([m]) => semAcento(m).includes(q)).slice(0, 8);
   const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i');
-  sMot.innerHTML = sugs.map(([m, n], i) => '<button role="option" data-i="' + i + '"' + (i === foco ? ' class="foco"' : '') + '><span>' + esc(m).replace(re, '<mark>$1</mark>') + '</span><small>' + fmt(n) + ' eventos</small></button>').join('');
-  posicionarSug(); sMot.classList.add('on'); iMot.setAttribute('aria-expanded', 'true');
+  sMot.innerHTML = sugs.length ? sugs.map(([m, n, s], i) => '<button role="option" data-i="' + i + '"' + (i === foco ? ' class="foco"' : '') + '><span>' + esc(m).replace(re, '<mark>$1</mark>') + '</span><small>' + fmt(n) + ' eventos</small><em>' + esc(s) + '</em></button>').join('')
+    : '<div class="vazio" style="padding:10px 12px">Nenhum motorista encontrado</div>';
+  posSug(); sMot.classList.add('on'); iMot.setAttribute('aria-expanded', 'true');
   sMot.querySelectorAll('button').forEach(b => b.onmousedown = ev => { ev.preventDefault(); escolherMot(sugs[+b.dataset.i][0]); });
 }
-// a lista abre fora da moldura chanfrada (que cortaria o que passa da borda)
-function posicionarSug() { const r = iMot.getBoundingClientRect(); sMot.style.left = r.left + 'px'; sMot.style.top = (r.bottom + 4) + 'px'; sMot.style.width = Math.max(r.width, 300) + 'px'; }
-window.addEventListener('scroll', () => { if (sMot.classList.contains('on')) posicionarSug(); }, { passive: true });
-window.addEventListener('resize', fecharSug);
 function escolherMot(m) { iMot.value = m; fecharSug(); F.motorista = m; render(); }
 iMot.addEventListener('input', () => { foco = -1; if (!iMot.value.trim() && F.motorista) { F.motorista = ''; render(); } mostrarSug(); });
 iMot.addEventListener('blur', () => setTimeout(fecharSug, 120));
@@ -368,102 +426,120 @@ iMot.addEventListener('keydown', ev => {
   else if (ev.key === 'Enter') { ev.preventDefault(); if (sMot.classList.contains('on') && sugs.length) escolherMot(sugs[foco >= 0 ? foco : 0][0]); else $('bAplicar').click(); }
   else if (ev.key === 'Escape') fecharSug();
 });
+window.addEventListener('scroll', () => { if (sMot.classList.contains('on')) posSug(); }, { passive: true });
+window.addEventListener('resize', fecharSug);
 
-/* ============================ FILTROS ============================ */
-const filtrar = (ign) => L0.filter(l => (ign === 'dia' || !F.dia || l.dia === F.dia) && (!F.setor || l.setor === F.setor) && (!F.frota || l.frota === F.frota) &&
-  (ign === 'evento' || !F.evento || l.evento === F.evento) && (!F.motorista || l.motorista === F.motorista) && (ign === 'cat' || !F.cat || cat(l.evento)[0] === F.cat));
-
-$('fSet').onchange = () => { F.setor = $('fSet').value; const fv = F.frota; montarFiltros(); $('fVei').value = fv; };
-$('bAplicar').onclick = () => {
-  const m = $('fMot').value.trim().toUpperCase();
-  F.motorista = m; F.setor = $('fSet').value; F.frota = $('fVei').value; F.evento = $('fEv').value;
-  const p = $('fPer').value;
-  if (p.startsWith('M:') && p.slice(2) !== MES) { F.dia = ''; carregar(p.slice(2)); return; }
-  F.dia = p.startsWith('D:') ? p.slice(2) : '';
-  render();
-};
-$('bLimpa').onclick = () => { $('fMot').value = ''; fecharSug(); Object.keys(F).forEach(k => { F[k] = ''; }); montarFiltros(); render(); };
-const sincronizar = () => { $('fSet').value = F.setor; $('fMot').value = F.motorista; $('fVei').value = F.frota; $('fEv').value = F.evento; $('fPer').value = F.dia ? 'D:' + F.dia : 'M:' + MES; };
-
-/* ============================ MAPA (Leaflet + mapa de calor) ============================ */
-const mapa = L.map('mapa', { zoomControl: true, attributionControl: true, preferCanvas: true }).setView([-19.47, -42.54], 11);
+/* ============================ MAPA ============================ */
+const mapa = L.map('mapa', { preferCanvas: true }).setView([-19.47, -42.54], 11);
 // mapa de ruas escuro da Esri (gratuito, sem chave); se falhar, troca sozinho para o OpenStreetMap escurecido
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
 const base = L.tileLayer(ESRI + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: 'Mapa &copy; Esri, HERE, Garmin, &copy; OpenStreetMap' }).addTo(mapa);
 const rotulos = L.tileLayer(ESRI + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, pane: 'shadowPane' }).addTo(mapa);
 let falhas = 0, carregou = false;
 base.on('tileload', () => { carregou = true; });
-base.on('tileerror', () => {
-  if (carregou || ++falhas < 4) return;
-  mapa.removeLayer(base); mapa.removeLayer(rotulos);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-escuro', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
-});
-const calor = L.heatLayer([], { radius: 18, blur: 16, minOpacity: .35, maxZoom: 15,
-  gradient: { .15: '#0b5d3b', .35: '#22c55e', .55: '#facc15', .75: '#f97316', 1: '#ef4444' } }).addTo(mapa);
-let marcador = null, ultimoEnquadre = '';
+base.on('tileerror', () => { if (carregou || ++falhas < 4) return; mapa.removeLayer(base); mapa.removeLayer(rotulos);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-escuro', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa); });
+// a camada de calor fica sempre no mapa (tirar e recolocar causa erro no leaflet.heat); no modo Pontos ela só fica vazia
+const calor = L.heatLayer([], { radius: 20, blur: 18, minOpacity: .3, maxZoom: 15, gradient: { .2: '#22c55e', .5: '#facc15', .75: '#f97316', 1: '#ef4444' } }).addTo(mapa);
+const camadaPq = L.layerGroup(), camadaPts = L.layerGroup();
+let marcador = null, chaveEnq = '';
+
+// pontos críticos: agrupa os eventos em áreas de ~400 m e marca as mais cheias com uma bolinha numerada
+function pontosCriticos(lista, n) {
+  const cel = new Map();
+  lista.forEach(l => { if (!l.lat || !l.lng) return; const k = Math.round(l.lat / 0.004) + ',' + Math.round(l.lng / 0.004);
+    const o = cel.get(k) || { L: [], lat: 0, lng: 0 }; o.L.push(l); o.lat += l.lat; o.lng += l.lng; cel.set(k, o); });
+  return [...cel.values()].sort((a, b) => b.L.length - a.L.length).slice(0, n).map(o => ({ lat: o.lat / o.L.length, lng: o.lng / o.L.length, L: o.L }));
+}
+function popupArea(p, rank) {
+  const tipos = contar(p.L, l => l.evento).slice(0, 3), vei = contar(p.L, l => l.frota).slice(0, 3), seg = p.L.filter(l => l.c === 'seg').length;
+  const lg = contar(p.L.filter(l => l.local), l => lugar(l.local))[0];
+  return '<b>Ponto crítico ' + rank + 'º · ' + fmt(p.L.length) + ' eventos</b>' + (lg ? '<br>Próximo a ' + esc(lg[0]) : '') +
+    '<br><span style="color:#FF8F99">' + fmt(seg) + ' segurança</span> · <span style="color:#F9CF74">' + fmt(p.L.length - seg) + ' performance</span>' +
+    '<br><br>' + tipos.map(([e, n]) => esc(cap(e)) + ': <b>' + fmt(n) + '</b>').join('<br>') + '<br><br>Veículos: ' + vei.map(([f, n]) => esc(f) + ' (' + n + ')').join(', ');
+}
 function desenharMapa(lista, enquadrar) {
   const aviso = $('avisoMapa');
-  if (!temGps) { aviso.style.display = 'grid'; aviso.innerHTML = '<div>A API ainda não está enviando latitude e longitude.<br><small>No Apps Script: Implantar → Gerenciar implantações → editar → <b>Nova versão</b>.</small></div>'; calor.setLatLngs([]); return; }
+  if (!temGps) { calor.setLatLngs([]); aviso.style.display = 'grid'; aviso.innerHTML = '<div>A API ainda não está enviando latitude e longitude.<br><small>No Apps Script: Implantar → Gerenciar implantações → editar → <b>Nova versão</b>.</small></div>'; return; }
   aviso.style.display = 'none';
   const p = lista.filter(l => l.lat && l.lng);
-  // intensidade relativa ao volume: com muitos eventos, o vermelho fica só nos pontos de maior concentração
-  calor.setOptions({ max: Math.max(1.5, Math.min(40, p.length / 180)) });
-  calor.setLatLngs(p.map(l => [l.lat, l.lng, 1]));
-  const chave = F.frota + '|' + F.motorista + '|' + F.evento + '|' + F.cat;
-  if ((enquadrar || chave !== ultimoEnquadre) && p.length) { mapa.fitBounds(L.latLngBounds(p.map(l => [l.lat, l.lng])), { padding: [24, 24], maxZoom: 15 }); ultimoEnquadre = chave; }
+  [camadaPq, camadaPts].forEach(c => mapa.removeLayer(c)); camadaPq.clearLayers(); camadaPts.clearLayers(); calor.setLatLngs([]);
+  if (modoMapa === 'calor') {
+    calor.setOptions({ max: Math.max(1.5, Math.min(40, p.length / 180)) });
+    calor.setLatLngs(p.map(l => [l.lat, l.lng, 1]));
+    const pq = pontosCriticos(p, 8), mx = pq.length ? pq[0].L.length : 1;
+    pq.forEach((a, i) => { const t = Math.round(30 + 16 * Math.sqrt(a.L.length / mx)), seg = a.L.filter(l => l.c === 'seg').length * 2 > a.L.length;
+      L.marker([a.lat, a.lng], { icon: L.divIcon({ className: '', iconSize: [t, t], html: '<div class="pq" style="width:' + t + 'px;height:' + t + 'px;--c:' + (seg ? '#FF4D5E' : '#F5B83D') + ';border-color:' + (seg ? '#FF4D5E' : '#F5B83D') + '">' + fmt(a.L.length) + '</div>' }) })
+        .bindPopup(popupArea(a, i + 1)).addTo(camadaPq); });
+    camadaPq.addTo(mapa);
+    $('legMapa').innerHTML = 'Intensidade de eventos<i class="grad"></i><div class="ext"><span>Baixa</span><span>Alta</span></div><div class="cat" style="margin-top:8px"><span><i style="background:rgba(4,17,26,.9);border-color:#FF4D5E"></i>Ponto crítico · segurança</span></div><div class="cat"><span><i style="background:rgba(4,17,26,.9);border-color:#F5B83D"></i>Ponto crítico · performance</span></div>';
+  } else {
+    p.forEach(l => L.circleMarker([l.lat, l.lng], { radius: 4.5, color: '#04111A', weight: 1, fillColor: l.c === 'seg' ? '#FF4D5E' : '#F5B83D', fillOpacity: .9 })
+      .bindPopup(() => popupEvento(l)).addTo(camadaPts));
+    camadaPts.addTo(mapa);
+    $('legMapa').innerHTML = 'Cada ponto é um evento<div class="cat"><span><i style="background:#FF4D5E"></i>Segurança</span><span><i style="background:#F5B83D"></i>Performance</span></div>';
+  }
+  const chave = [F.setor, F.frota, F.motorista, F.evento, F.cat].join('|');
+  if ((enquadrar || chave !== chaveEnq) && p.length) { mapa.fitBounds(L.latLngBounds(p.map(l => [l.lat, l.lng])), { padding: [30, 30], maxZoom: 15 }); chaveEnq = chave; }
 }
+const popupEvento = l => '<b>' + esc(cap(l.evento)) + '</b> <span style="color:' + (l.c === 'seg' ? '#FF8F99' : '#F9CF74') + '">· ' + (l.c === 'seg' ? 'Segurança' : 'Performance') + '</span><br>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 19)) +
+  '<br>Veículo ' + esc(l.frota) + ' · ' + esc(l.setor) + '<br>' + esc(l.ident ? l.motorista : 'Motorista não identificado') + (l.vel != null ? '<br>' + velTxt(l) : '') + (l.rpm ? ' · ' + fmt(l.rpm) + ' rpm' : '') + (l.local ? '<br>' + esc(l.local) : '');
 function focar(l) {
   if (!l.lat || !l.lng) return;
   if (marcador) mapa.removeLayer(marcador);
-  const s = cat(l.evento);
-  marcador = L.circleMarker([l.lat, l.lng], { radius: 9, color: '#fff', weight: 2, fillColor: getComputedStyle(document.documentElement).getPropertyValue('--' + s[0]) || '#ff4d5e', fillOpacity: 1 }).addTo(mapa)
-    .bindPopup('<b>' + esc(cap(l.evento)) + '</b><br>' + dBr(l.dia) + ' ' + l.dh.slice(11, 19) + '<br>Veículo ' + esc(l.frota) + ' · ' + esc(l.ident ? l.motorista : 'sem motorista identificado') +
-      (l.vel != null ? '<br>' + velTxt(l) : '') + (l.rpm ? ' · ' + fmt(l.rpm) + ' rpm' : '') + (l.local ? '<br>' + esc(l.local) : '')).openPopup();
+  marcador = L.circleMarker([l.lat, l.lng], { radius: 10, color: '#fff', weight: 3, fillColor: l.c === 'seg' ? '#FF4D5E' : '#F5B83D', fillOpacity: 1 }).addTo(mapa).bindPopup(popupEvento(l)).openPopup();
   mapa.setView([l.lat, l.lng], 16);
   $('mapa').scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
+$('abasMapa').querySelectorAll('button').forEach(b => b.onclick = () => { modoMapa = b.dataset.m; $('abasMapa').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); desenharMapa(filtrar(), false); });
 
 /* ============================ DESENHO ============================ */
 function delta(el, atual, ant, bomSeSobe, pp) {
-  if (ant == null || (!pp && !ant)) { el.innerHTML = ''; return; }
+  if (ant == null || atual == null || (!pp && !ant)) { el.innerHTML = ''; return; }
   const d = pp ? atual - ant : 100 * (atual - ant) / ant, sobe = d >= 0, bom = bomSeSobe ? sobe : !sobe;
-  el.innerHTML = '<span style="color:' + (Math.abs(d) < 0.05 ? 'var(--ink2)' : bom ? 'var(--ok)' : 'var(--crit)') + '">' + (sobe ? '▲ +' : '▼ ') + f1(d) + (pp ? ' p.p.' : '%') + '</span>';
+  el.innerHTML = '<span style="color:' + (Math.abs(d) < 0.05 ? 'var(--ink2)' : bom ? 'var(--ok)' : 'var(--seg)') + '">' + (sobe ? '▲ +' : '▼ ') + f1(d) + (pp ? ' p.p.' : '%') + '</span>';
+}
+function reincidentes(X) {
+  const m = new Map(); X.filter(l => l.ident && l.c === 'seg').forEach(l => { const s = m.get(l.motorista) || new Set(); s.add(l.dia); m.set(l.motorista, s); });
+  return [...m.values()].filter(s => s.size >= REINC_DIAS).length;
 }
 
 function render(enquadrar) {
   const L = filtrar();
-  // comparação: dia × dia anterior; mês: últimos 7 dias × 7 anteriores
   let A = L, B = null, txt = '';
   if (F.dia) { const i = DIAS.indexOf(F.dia); if (i > 0) { B = filtrar('dia').filter(l => l.dia === DIAS[i - 1]); txt = dBr(F.dia) + ' comparado a ' + dBr(DIAS[i - 1]); } }
   else if (DIAS.length >= 8) { const n = Math.min(7, Math.floor(DIAS.length / 2)), u = DIAS.slice(-n), p = DIAS.slice(-2 * n, -n);
     A = L.filter(l => u.includes(l.dia)); B = L.filter(l => p.includes(l.dia)); txt = 'últimos ' + n + ' dias comparados aos ' + n + ' anteriores'; }
-  const m = X => { const c = X.filter(l => l.vel != null && l.lim);
-    return { n: X.length, v: new Set(X.map(l => l.frota)).size, mo: new Set(X.filter(l => l.ident).map(l => l.motorista)).size,
-      c: X.filter(l => cat(l.evento)[0] === 'seg').length, lim: c.length ? 100 * c.filter(l => l.vel <= l.lim).length / c.length : null }; };
+  const m = X => { const c = X.filter(l => l.vel != null && l.lim), v = new Set(X.map(l => l.frota)).size, sg = X.filter(l => l.c === 'seg').length;
+    return { n: X.length, sg, pf: X.length - sg, v, ev: v ? X.length / v : null, lim: c.length ? 100 * c.filter(l => l.vel <= l.lim).length / c.length : null }; };
   const t = m(L), a = m(A), b = B ? m(B) : null;
-  $('v1').textContent = fmt(t.n); $('v2').textContent = fmt(t.v); $('v3').textContent = fmt(t.mo); $('v4').textContent = fmt(t.c);
-  $('v5').textContent = t.lim == null ? '—' : f1(t.lim) + '%';
-  delta($('d1'), a.n, b && b.n, false); delta($('d2'), a.v, b && b.v, false); delta($('d3'), a.mo, b && b.mo, false);
-  delta($('d4'), a.c, b && b.c, false); delta($('d5'), a.lim, b && b.lim, true, true);
+  $('v1').textContent = fmt(t.n); $('s1').textContent = b ? 'vs período anterior' : 'no período';
+  $('v2').textContent = fmt(t.sg); $('s2').textContent = pct(t.sg, t.n) + ' do total';
+  $('v3').textContent = fmt(t.pf); $('s3').textContent = pct(t.pf, t.n) + ' do total';
+  $('v4').textContent = t.ev == null ? '—' : f2(t.ev); $('s4').textContent = fmt(t.v) + ' veículos';
+  const reinc = reincidentes(filtrar('dia')); $('v5').textContent = fmt(reinc); $('s5').textContent = 'segurança em ' + REINC_DIAS + '+ dias no mês';
+  $('v6').textContent = t.lim == null ? '—' : f1(t.lim) + '%'; $('s6').textContent = 'velocidade no limite da via';
+  delta($('d1'), a.n, b && b.n, false); delta($('d2'), a.sg, b && b.sg, false); delta($('d3'), a.pf, b && b.pf, false);
+  delta($('d4'), a.ev, b && b.ev, false); $('d5').innerHTML = ''; delta($('d6'), a.lim, b && b.lim, true, true);
   $('cmp').textContent = b ? 'Variação: ' + txt + ' · vermelho = piorou, verde = melhorou' : '';
 
-  $('subMapa').textContent = 'Concentração de eventos · ' + (F.dia ? sem(F.dia) + ', ' + dBr(F.dia) : DIAS.length ? 'acumulado de ' + dBr(DIAS[0]) + ' a ' + dBr(DIAS[DIAS.length - 1]) : '');
+  $('subMapa').textContent = 'Concentração de eventos na área de operação · ' + (F.dia ? sem(F.dia) + ', ' + dBr(F.dia) : DIAS.length ? 'acumulado de ' + dBr(DIAS[0]) + ' a ' + dBr(DIAS[DIAS.length - 1]) : '') + (F.setor ? ' · ' + F.setor : '');
   desenharMapa(L, enquadrar);
-  rosca(); evolucao(); categorias(); linhaTempo(L); ranking(L); tabela(L);
+  evolucao(); rosca(); ranking(L); tabela(L); setores();
 }
 
 function rosca() {
   const ct = contar(filtrar('evento'), l => l.evento), tot = ct.reduce((s, x) => s + x[1], 0);
   const fat = ct.slice(0, 4).map((x, i) => ({ k: x[0], n: x[1], cor: CORES[i] })), out = ct.slice(4).reduce((s, x) => s + x[1], 0);
   if (out) fat.push({ k: '', n: out, cor: OUTROS, outros: ct.length - 4 });
-  let ang = -Math.PI / 2; const R = 62, r = 44, cx = 75, cy = 75, gap = fat.length > 1 ? 0.025 : 0;
+  let ang = -Math.PI / 2; const R = 64, r = 46, cx = 75, cy = 75, gap = fat.length > 1 ? 0.025 : 0;
   const arco = (a0, a1) => { const p = (rr, aa) => (cx + rr * Math.cos(aa)).toFixed(2) + ' ' + (cy + rr * Math.sin(aa)).toFixed(2), g = a1 - a0 > Math.PI ? 1 : 0;
     return 'M' + p(R, a0) + 'A' + R + ' ' + R + ' 0 ' + g + ' 1 ' + p(R, a1) + 'L' + p(r, a1) + 'A' + r + ' ' + r + ' 0 ' + g + ' 0 ' + p(r, a0) + 'Z'; };
   const sel = F.evento ? (ct.find(x => x[0] === F.evento) || [0, 0])[1] : tot;
   $('rosca').innerHTML = (tot ? fat.map(f => { const a0 = ang, a1 = ang + 2 * Math.PI * f.n / tot - 1e-6; ang = a1;
-    return '<path d="' + arco(a0 + gap, a1 - gap) + '" fill="' + f.cor + '" opacity="' + (F.evento && f.k !== F.evento ? .3 : 1) + '" style="filter:drop-shadow(0 0 4px ' + f.cor + ')"><title>' + esc(f.k ? cap(f.k) : 'Outros') + ': ' + fmt(f.n) + '</title></path>'; }).join('') : '') +
-    '<text x="75" y="74" text-anchor="middle" fill="#E2F6FA" font-size="22" font-weight="700">' + fmt(sel) + '</text><text x="75" y="92" text-anchor="middle" fill="#8FB3C0" font-size="11">eventos</text>';
-  $('legd').innerHTML = fat.map(f => '<button data-k="' + esc(f.k) + '"' + (f.k && f.k === F.evento ? ' class="on"' : '') + (f.k ? '' : ' disabled') + ' title="' + esc(f.k ? cap(f.k) : '') + '"><i style="background:' + f.cor + '"></i><span>' +
+    return '<path d="' + arco(a0 + gap, a1 - gap) + '" fill="' + f.cor + '" opacity="' + (F.evento && f.k !== F.evento ? .3 : 1) + '" style="filter:drop-shadow(0 0 5px ' + f.cor + ')"><title>' + esc(f.k ? cap(f.k) : 'Outros') + ': ' + fmt(f.n) + '</title></path>'; }).join('') : '') +
+    '<text x="75" y="76" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">' + fmt(sel) + '</text><text x="75" y="95" text-anchor="middle" fill="#BCD6DE" font-size="12">eventos</text>';
+  $('legd').innerHTML = fat.map(f => '<button data-k="' + esc(f.k) + '"' + (f.k && f.k === F.evento ? ' class="on"' : '') + (f.k ? '' : ' disabled') + ' title="' + esc(f.k ? cap(f.k) : '') + '"><i style="background:' + f.cor + ';box-shadow:0 0 6px ' + f.cor + '"></i><span>' +
     (f.k ? esc(cap(f.k)) : 'Outros (' + f.outros + ' tipos)') + '</span><b>' + pct(f.n, tot) + ' <small>(' + fmt(f.n) + ')</small></b></button>').join('') || '<div class="vazio">Sem eventos.</div>';
   $('legd').querySelectorAll('button[data-k]').forEach(b => { if (b.dataset.k) b.onclick = () => { F.evento = F.evento === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); }; });
 }
@@ -471,78 +547,89 @@ function rosca() {
 const ev = $('evol');
 function evolucao() {
   const c = new Map(contar(filtrar('dia'), l => l.dia)), v = DIAS.map(d => c.get(d) || 0);
+  $('totEvol').textContent = fmt(v.reduce((s, x) => s + x, 0));
   const W = ev.clientWidth, H = ev.clientHeight; if (!W || !v.length) { ev.innerHTML = ''; return; }
-  const m = { l: 40, r: 16, t: 26, b: 24 }, mx = Math.max(10, ...v) * 1.12;
+  const m = { l: 40, r: 18, t: 28, b: 24 }, mx = Math.max(10, ...v) * 1.12;
   const x = i => m.l + (W - m.l - m.r) * (v.length === 1 ? .5 : i / (v.length - 1)), y = n => H - m.b - (H - m.t - m.b) * n / mx;
   const passo = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(p => mx / p <= 5) || 5000;
-  let s = '<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22E584" stop-opacity=".35"/><stop offset="1" stop-color="#22E584" stop-opacity="0"/></linearGradient></defs>';
-  for (let gq = 0; gq <= mx; gq += passo) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(gq) + '" y2="' + y(gq) + '" stroke="#0F2C3A"/><text x="' + (m.l - 6) + '" y="' + (y(gq) + 4) + '" text-anchor="end" fill="#5E8494" font-size="10.5">' + fmt(gq) + '</text>';
+  let s = '<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22D3EE" stop-opacity=".4"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient></defs>';
+  for (let gq = 0; gq <= mx; gq += passo) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(gq) + '" y2="' + y(gq) + '" stroke="#123445"/><text x="' + (m.l - 7) + '" y="' + (y(gq) + 4) + '" text-anchor="end" fill="#A3C1CC" font-size="11">' + fmt(gq) + '</text>';
   const pts = v.map((n, i) => x(i) + ',' + y(n)).join(' ');
-  s += '<polygon points="' + x(0) + ',' + y(0) + ' ' + pts + ' ' + x(v.length - 1) + ',' + y(0) + '" fill="url(#ga)"/><polyline points="' + pts + '" fill="none" stroke="#22E584" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #22E584)"/>';
-  const sel = F.dia ? DIAS.indexOf(F.dia) : v.length - 1, cada = Math.ceil(v.length / Math.max(2, Math.floor((W - 60) / 48)));
+  s += '<polygon points="' + x(0) + ',' + y(0) + ' ' + pts + ' ' + x(v.length - 1) + ',' + y(0) + '" fill="url(#ga)"/><polyline points="' + pts + '" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #22D3EE)"/>';
+  const sel = F.dia ? DIAS.indexOf(F.dia) : v.length - 1, cada = Math.ceil(v.length / Math.max(2, Math.floor((W - 60) / 46)));
   v.forEach((n, i) => {
-    s += '<g class="pt" data-d="' + DIAS[i] + '" style="cursor:pointer"><rect x="' + (x(i) - 12) + '" y="' + m.t + '" width="24" height="' + (H - m.t - m.b) + '" fill="transparent"/><circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (i === sel ? 5.5 : 4) + '" fill="#22E584" stroke="#071A24" stroke-width="2"/><title>' + sem(DIAS[i]) + ' ' + dBr(DIAS[i]) + ': ' + fmt(n) + ' eventos</title></g>';
-    if (i % cada === 0 || i === v.length - 1) s += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle" fill="#5E8494" font-size="10.5">' + dBr(DIAS[i]) + '</text>';
+    s += '<g class="pt" data-d="' + DIAS[i] + '" style="cursor:pointer"><rect x="' + (x(i) - 12) + '" y="' + m.t + '" width="24" height="' + (H - m.t - m.b) + '" fill="transparent"/><circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (i === sel ? 5.5 : 4) + '" fill="#22D3EE" stroke="#071C27" stroke-width="2"/><title>' + sem(DIAS[i]) + ' ' + dBr(DIAS[i]) + ': ' + fmt(n) + ' eventos</title></g>';
+    if (i % cada === 0 || i === v.length - 1) s += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle" fill="#A3C1CC" font-size="11">' + dBr(DIAS[i]) + '</text>';
   });
-  const lx = Math.min(W - m.r - 28, Math.max(m.l + 28, x(sel))), ly = y(v[sel]) - 20;
-  s += '<rect x="' + (lx - 28) + '" y="' + (ly - 11) + '" width="56" height="20" rx="4" fill="#0A3324" stroke="#22E584"/><text x="' + lx + '" y="' + (ly + 3) + '" text-anchor="middle" fill="#CFFFE4" font-size="12" font-weight="700">' + fmt(v[sel]) + '</text>';
+  const lx = Math.min(W - m.r - 26, Math.max(m.l + 26, x(sel))), ly = y(v[sel]) - 20;
+  s += '<rect x="' + (lx - 26) + '" y="' + (ly - 11) + '" width="52" height="21" rx="4" fill="#0A2E3D" stroke="#22D3EE"/><text x="' + lx + '" y="' + (ly + 4) + '" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">' + fmt(v[sel]) + '</text>';
   ev.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolução diária de eventos">' + s + '</svg>';
   ev.querySelectorAll('.pt').forEach(g => g.onclick = () => { F.dia = F.dia === g.dataset.d ? '' : g.dataset.d; sincronizar(); render(); });
 }
 new ResizeObserver(() => { if (L0.length) evolucao(); }).observe(ev);
 
-function categorias() {
-  const Lc = filtrar('cat'), tot = Lc.length;
-  const ic = { seg: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="M12 8v5M12 16v.5"/></svg>',
-    perf: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/><path d="M7 17h.5M16.5 17h.5"/></svg>' };
-  $('sev').innerHTML = CAT.map(c => {
-    const L = Lc.filter(l => cat(l.evento)[0] === c[0]), tipos = contar(L, l => l.evento), mx = tipos.length ? tipos[0][1] : 1;
-    const lim = tipos.length <= 5 ? 5 : 4, vis = tipos.slice(0, lim), resto = tipos.slice(lim).reduce((s, x) => s + x[1], 0);
-    return '<button data-c="' + c[0] + '" style="--s:' + c[2] + '"' + (F.cat === c[0] ? ' class="on"' : '') + '><span class="cb">' + ic[c[0]] + '<span class="nm">' + c[1] + '</span></span>' +
-      '<b>' + fmt(L.length) + '</b><small>' + pct(L.length, tot) + ' do total</small><span class="tp">' +
-      vis.map(([e, n]) => '<span><em>' + esc(cap(e)) + '</em><i style="width:' + Math.max(3, 100 * n / mx) + '%"></i><strong>' + fmt(n) + '</strong></span>').join('') +
-      (resto ? '<span><em>Outros (' + (tipos.length - lim) + ' tipos)</em><i style="width:' + Math.max(3, 100 * resto / mx) + '%"></i><strong>' + fmt(resto) + '</strong></span>' : '') +
-      (tipos.length ? '' : '<span><em>Sem eventos</em></span>') + '</span></button>';
-  }).join('');
-  $('sev').querySelectorAll('button').forEach(b => b.onclick = () => { F.cat = F.cat === b.dataset.c ? '' : b.dataset.c; render(); });
-}
-
-function linhaTempo(L) {
-  const rec = L.slice().sort((a, b) => a.dh < b.dh ? 1 : -1).slice(0, 5);
-  $('tl').innerHTML = rec.map(l => { const s = cat(l.evento);
-    return '<div class="it" style="--s:' + s[2] + '"><span class="h">' + l.dh.slice(11, 16) + '</span><span class="p"></span><span class="t"><b>' + esc(cap(l.evento)) + '</b><small>Veículo ' + esc(l.frota) + ' · ' +
-      (l.ident ? 'Motorista ' + esc(curto(l.motorista)) : 'sem motorista identificado') + (F.dia ? '' : ' · ' + dBr(l.dia)) + '</small></span><span class="pill" style="--s:' + s[2] + '">' + s[1] + '</span></div>'; }).join('') || '<div class="vazio">Sem ocorrências.</div>';
-}
-
+// ranking de motoristas ou veículos, sempre com o setor ao lado
 function ranking(L) {
-  const rk = contar(L.filter(l => l.ident), l => l.motorista).slice(0, 5), mx = rk.length ? rk[0][1] : 1;
-  $('rk').innerHTML = rk.map(([k, n], i) => '<button data-k="' + esc(k) + '" title="' + esc(k) + '"' + (F.motorista === k ? ' class="on"' : '') + '><span class="pos">' + (i + 1) + '<sup>º</sup></span><span class="nm">' + esc(curto(k)) +
-    '</span><span class="br" style="width:' + Math.max(4, 100 * n / mx) + '%"></span><span class="n">' + fmt(n) + '</span></button>').join('') || '<div class="vazio">Sem motoristas identificados.</div>';
-  $('rk').querySelectorAll('button').forEach(b => b.onclick = () => { F.motorista = F.motorista === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); });
+  const setorDe = (lista, chave) => { const m = new Map(); lista.forEach(l => { const o = m.get(chave(l)) || new Map(); o.set(l.setor, (o.get(l.setor) || 0) + 1); m.set(chave(l), o); });
+    return k => [...m.get(k)].sort((a, b) => b[1] - a[1])[0][0]; };
+  let itens;
+  if (modoRk === 'mot') { const Lm = L.filter(l => l.ident), s = setorDe(Lm, l => l.motorista); itens = contar(Lm, l => l.motorista).map(([k, n]) => ({ k, nome: curto(k), full: k, sub: s(k), n })); }
+  else { const s = setorDe(L, l => l.frota), pl = {}; L.forEach(l => { pl[l.frota] = l.placa; }); itens = contar(L, l => l.frota).map(([k, n]) => ({ k, nome: k, full: k + ' · ' + pl[k], sub: s(k), n })); }
+  const vis = rkTodos ? itens : itens.slice(0, 7), mx = itens.length ? itens[0].n : 1, campo = modoRk === 'mot' ? 'motorista' : 'frota';
+  $('rk').innerHTML = vis.map((it, i) => '<button data-k="' + esc(it.k) + '" title="' + esc(it.full + ' · ' + it.sub) + '"' + (F[campo] === it.k ? ' class="on"' : '') + '><span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(it.nome) + '<small>' + esc(it.sub) + '</small></span>' +
+    '<span class="b"><i style="width:' + Math.max(3, 100 * it.n / mx) + '%"></i></span><span class="q">' + fmt(it.n) + '</span></button>').join('') || '<div class="vazio">Sem dados com esses filtros.</div>';
+  $('rk').querySelectorAll('button').forEach(b => b.onclick = () => { F[campo] = F[campo] === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); });
+  $('bRkTodos').style.display = itens.length > 7 ? 'inline-block' : 'none';
+  $('bRkTodos').textContent = rkTodos ? 'Ver só os 7 primeiros' : 'Ver todos (' + itens.length + ')';
 }
+$('bRkTodos').onclick = () => { rkTodos = !rkTodos; ranking(filtrar()); };
+$('abasRk').querySelectorAll('button').forEach(b => b.onclick = () => { modoRk = b.dataset.r; rkTodos = false; $('abasRk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ranking(filtrar()); });
 
 function tabela(L) {
   ultimaLista = L.slice().sort((a, b) => a.dh < b.dh ? 1 : -1);
   const vis = ultimaLista.slice(0, limiteTab);
   $('nTab').textContent = fmt(ultimaLista.length) + ' eventos';
-  $('tb').innerHTML = vis.map((l, i) => { const s = cat(l.evento);
-    return '<tr><td>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 19)) + '</td><td>' + (l.ident ? esc(curto(l.motorista)) : '<span class="ni">não identificado</span>') + '</td><td>' + esc(l.frota) + '</td><td><span class="ev" style="--s:' + s[2] + '">' + iconeEv(l.evento) + esc(cap(l.evento)) +
-      '</span></td><td>' + velTxt(l) + '</td><td>' + (l.rpm ? fmt(l.rpm) : '') + '</td><td><span class="loc">' + (l.local ? ICS.pino + esc(l.local) : '') + '</span></td>' +
-      '<td><button class="olho" data-i="' + i + '" aria-label="Ver no mapa"' + (l.lat && l.lng ? '' : ' disabled') + '>' + ICS.olho + '</button></td></tr>'; }).join('') || '<tr><td colspan="8" class="vazio">Nenhum evento com esses filtros.</td></tr>';
+  $('tb').innerHTML = vis.map((l, i) => '<tr><td>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 16)) + '</td><td>' + esc(l.frota) + '</td><td>' + (l.ident ? esc(curto(l.motorista)) : '<span class="ni">não identificado</span>') + '</td><td>' + esc(l.setor) + '</td>' +
+    '<td><span class="evt" style="--c:' + (l.c === 'seg' ? '#FF6B78' : '#F7C25A') + '">' + iconeEv(l.evento) + esc(cap(l.evento)) + '</span></td><td>' + velTxt(l) + '</td>' +
+    '<td><span class="loc" title="' + esc(l.local) + '">' + (l.local ? ICS.pino + esc(l.local) : '') + '</span></td><td><button class="olho" data-i="' + i + '" aria-label="Ver no mapa"' + (l.lat && l.lng ? '' : ' disabled') + '>' + ICS.olho + '</button></td></tr>').join('') ||
+    '<tr><td colspan="8" class="vazio">Nenhum evento com esses filtros.</td></tr>';
   $('tb').querySelectorAll('.olho').forEach(b => b.onclick = () => focar(vis[+b.dataset.i]));
-  const bm = $('bMais'); bm.style.display = ultimaLista.length > vis.length ? 'block' : 'none'; bm.textContent = 'Mostrar mais (' + fmt(ultimaLista.length - vis.length) + ' restantes)';
+  const bm = $('bMais'); bm.style.display = ultimaLista.length > vis.length ? 'inline-block' : 'none'; bm.textContent = 'Ver mais eventos (' + fmt(ultimaLista.length - vis.length) + ' restantes)';
 }
 $('bMais').onclick = () => { limiteTab += 200; tabela(ultimaLista); };
 
+// ranking de setores: ignora o filtro de setor para mostrar todos e destacar o escolhido
+function setores() {
+  const Ls = filtrar('setor'), tot = Ls.length, por = new Map();
+  Ls.forEach(l => { const o = por.get(l.setor) || { n: 0, sg: 0, v: new Set(), m: new Set() }; o.n++; if (l.c === 'seg') o.sg++; o.v.add(l.frota); if (l.ident) o.m.add(l.motorista); por.set(l.setor, o); });
+  const lst = [...por].sort((a, b) => b[1].n - a[1].n), mx = lst.length ? lst[0][1].n : 1;
+  $('set').innerHTML = lst.map(([s, o], i) => '<button data-s="' + esc(s) + '"' + (F.setor === s ? ' class="on"' : '') + '><span class="n"><small>' + (i + 1) + 'º</small>' + esc(s) + '</span><span class="q">' + fmt(o.n) + ' <small>' + pct(o.n, tot) + '</small></span>' +
+    '<span class="b" style="width:' + Math.max(4, 100 * o.n / mx) + '%"><i style="flex:' + o.sg + ';background:#FF4D5E"></i><i style="flex:' + (o.n - o.sg) + ';background:#F5B83D"></i></span>' +
+    '<span class="x"><span class="sg">● ' + fmt(o.sg) + ' segurança</span><span class="pf">● ' + fmt(o.n - o.sg) + ' performance</span><span><b>' + o.v.size + '</b> veículos</span><span><b>' + o.m.size + '</b> motoristas</span><span><b>' + f1(o.n / o.v.size) + '</b> ev./veíc.</span></span></button>').join('') ||
+    '<div class="vazio">Sem dados.</div>';
+  $('set').querySelectorAll('button').forEach(b => b.onclick = () => { F.setor = F.setor === b.dataset.s ? '' : b.dataset.s; F.frota = ''; F.motorista = ''; sincronizar(); render(true); });
+}
+
 $('bExcel').onclick = () => {
-  const ws = XLSX.utils.json_to_sheet(ultimaLista.map(l => ({ 'Data': dBr(l.dia) + '/' + l.dia.slice(0, 4), 'Hora': l.dh.slice(11, 19), 'Veículo': l.frota, 'Placa': l.placa, 'Setor': l.setor,
-    'Motorista': l.ident ? l.motorista : 'Não identificado', 'RFID': l.rfid, 'Evento': l.evento, 'Velocidade': l.vel, 'Limite': excesso(l) ? l.lim : '', 'RPM': l.rpm, 'Localização': l.local, 'Latitude': l.lat, 'Longitude': l.lng })));
+  const ws = XLSX.utils.json_to_sheet(ultimaLista.map(l => ({ 'Data': dBr(l.dia) + '/' + l.dia.slice(0, 4), 'Hora': l.dh.slice(11, 19), 'Setor': l.setor, 'Veículo': l.frota, 'Placa': l.placa,
+    'Motorista': l.ident ? l.motorista : 'Não identificado', 'RFID': l.rfid, 'Evento': l.evento, 'Categoria': l.c === 'seg' ? 'Segurança' : 'Performance', 'Velocidade': l.vel, 'Limite': excesso(l) ? l.lim : '', 'RPM': l.rpm,
+    'Localização': l.local, 'Latitude': l.lat, 'Longitude': l.lng })));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Eventos');
-  XLSX.writeFile(wb, 'eventos-telemetria_' + (F.dia || MES) + '.xlsx');
+  XLSX.writeFile(wb, 'eventos-telemetria_' + (F.setor ? F.setor.replace(/\s+/g, '-') + '_' : '') + (F.dia || MES) + '.xlsx');
 };
 
 carregar();
 }
 </script>
+<style>
+  @media (max-width: 1380px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .baixo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .baixo > section:nth-child(2) { grid-column: 1 / -1; order: 3; } }
+  @media (max-width: 1100px) { .meio { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 12px; } .marca { border: 0; padding: 0; } .titulo h1 { font-size: 21px; } .titulo .ic { display: none; }
+    .kpis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .kpi { grid-template-columns: 34px auto minmax(0, 1fr); } .kpi .ic { width: 28px; height: 28px; } .kpi .v { font-size: 24px; }
+    .baixo { grid-template-columns: minmax(0, 1fr); } .baixo > section:nth-child(2) { order: 0; }
+    .btA, .btL { flex: 1; justify-content: center; } #mapa { height: 400px; } .rosca { grid-template-columns: 120px minmax(0, 1fr); }
+  }
+</style>
 </body>
 </html>
