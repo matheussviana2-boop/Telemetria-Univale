@@ -188,7 +188,7 @@ td { font-variant-numeric: tabular-nums; }
   .leg-mapa .cat { display: flex; gap: 12px; margin-top: 4px; } .leg-mapa .cat span { display: inline-flex; gap: 6px; align-items: center; }
   .leg-mapa .cat i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; }
   .aviso-mapa { position: absolute; inset: 0; z-index: 600; display: none; place-items: center; text-align: center; padding: 30px; color: var(--ink2); background: rgba(2,10,16,.85); }
-  #evol { position: relative; height: 210px; }
+  #evol { position: relative; }
   #evol svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .rosca { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; }
   .rosca svg text { font-family: 'Exo 2', sans-serif; }
@@ -208,8 +208,8 @@ td { font-variant-numeric: tabular-nums; }
     </section>
     <div class="lado">
       <section class="painel">
-        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Evolução Diária de Eventos</h2><div class="dir">Total: <b id="totEvol">—</b> eventos</div></div>
-        <div id="evol"></div>
+        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2>Ranking de Setores</h2><div class="dir">por eventos · clique para filtrar</div></div>
+        <div class="rk" id="set"></div>
       </section>
       <section class="painel">
         <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><h2>Tipos de Eventos</h2><div class="dir">clique para filtrar</div></div>
@@ -219,7 +219,7 @@ td { font-variant-numeric: tabular-nums; }
   </div>
 
 <style>
-  .baixo { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.55fr) minmax(0, 1.05fr); gap: 14px; }
+  .baixo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; }
   .rk { display: flex; flex-direction: column; gap: 2px; }
   .rk button { display: grid; grid-template-columns: 26px minmax(0, 1fr) 46px; grid-template-areas: 'p n q' 'p b q'; gap: 3px 10px; align-items: center; background: none; border: 0; padding: 6px 4px; border-radius: 8px; text-align: left; min-height: 46px; }
   .rk button:hover, .rk button.on { background: rgba(34,211,238,.07); }
@@ -264,11 +264,15 @@ td { font-variant-numeric: tabular-nums; }
       <div class="scroll" style="max-height:470px"><table><thead><tr><th>Data / Hora</th><th>Veículo</th><th>Motorista</th><th>Setor</th><th>Evento</th><th>Velocidade</th><th>Localização</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
       <button class="link" id="bMais" style="margin-top:8px;display:none"></button>
     </section>
-    <section class="painel">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2>Ranking de Setores <small>por eventos</small></h2><div class="dir">clique para filtrar</div></div>
-      <div class="rk" id="set"></div>
-    </section>
   </div>
+
+<style>
+  #evol { height: 300px; }
+</style>
+  <section class="painel" style="margin-top:14px">
+    <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Evolução Diária de Eventos</h2><div class="dir">Total: <b id="totEvol">—</b> eventos · clique num dia para filtrar</div></div>
+    <div id="evol"></div>
+  </section>
 </main>
 
 <div id="carga" style="position:fixed;inset:0;z-index:4000;display:grid;place-items:center;background:rgba(4,17,26,.92);font:600 15px 'Exo 2',sans-serif;color:var(--neon)">
@@ -318,14 +322,15 @@ const ICS = {
 const iconeEv = ev => /EXCESSO VEL/.test(ev) ? ICS.vel : /FREADA/.test(ev) ? ICS.freio : /CURVA/.test(ev) ? ICS.curva : /RPM|OCIOSO|TRANSMISS|DESENGREN|EMBREAGEM/.test(ev) ? ICS.motor : /ACELER/.test(ev) ? ICS.acel : ICS.alerta;
 
 /* ============================ ESTADO ============================ */
-let L0 = [], DIAS = [], TODOS_DIAS = [], MES = '', MOTORISTAS = [], temGps = false, limiteTab = 60, ultimaLista = [], modoMapa = 'calor', modoRk = 'mot', rkTodos = false;
+let L0 = [], DIAS = [], TODOS_DIAS = [], MOTORISTAS = [], temGps = false, limiteTab = 60, ultimaLista = [], modoMapa = 'calor', modoRk = 'mot', rkTodos = false;
 const F = { setor: '', motorista: '', frota: '', evento: '', dia: '', cat: '' };
 
 /* ============================ CARGA DA API ============================ */
-async function carregar(mes) {
-  const c = $('carga'); c.style.display = 'grid'; $('cargaTxt').textContent = mes ? MESES[+mes.slice(5) - 1] + ' de ' + mes.slice(0, 4) : '';
+// o painel sempre carrega a base inteira: acumulado do primeiro dia até ontem (D-1); o filtro de período escolhe um dia
+async function carregar() {
+  const c = $('carga'); c.style.display = 'grid'; $('cargaTxt').textContent = '';
   try {
-    const r = await fetch(API_URL + (mes ? '?de=' + mes + '-01&ate=' + mes + '-31' : ''));
+    const r = await fetch(API_URL + '?de=2000-01-01&ate=2099-12-31');
     const leitor = r.body.getReader(), partes = []; let rec = 0;
     for (;;) { const { done, value } = await leitor.read(); if (done) break; partes.push(value); rec += value.length;
       $('cargaTxt').textContent = Math.round(rec / 1024) + ' KB recebidos'; $('cargaBarra').style.width = Math.min(95, rec / 30000) + '%'; }
@@ -341,11 +346,10 @@ async function carregar(mes) {
     });
     temGps = k.lat != null && L0.some(l => l.lat && l.lng);
     TODOS_DIAS = (j.dias || []).map(d => d.dia).sort();
-    MES = mes || (j.ate || '').slice(0, 7);
     DIAS = [...new Set(L0.map(l => l.dia))].sort();
     $('erro').style.display = 'none';
     if (F.dia && DIAS.indexOf(F.dia) < 0) F.dia = '';
-    montarFiltros(); render(true);
+    setorDe.clear(); montarFiltros(); render(true);
   } catch (e) {
     $('erro').style.display = 'block';
     $('erro').innerHTML = '<b>Não foi possível carregar os eventos.</b><br>' + esc(e.message) + '<br><small>Confira a API_URL no início do script e se a implantação do App da Web está com acesso "Qualquer pessoa".</small>';
@@ -355,38 +359,36 @@ async function carregar(mes) {
 function montarFiltros() {
   const setores = [...new Set(L0.map(l => l.setor))].sort();
   $('fSet').innerHTML = '<option value="">Todos os setores</option>' + setores.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
-  $('fSet').value = F.setor;
-  montarVeiculos();
-  $('fEv').innerHTML = '<option value="">Todos os eventos</option>' + contar(L0, l => l.evento).map(([e]) => '<option value="' + esc(e) + '">' + esc(cap(e)) + '</option>').join('');
+  $('fPer').innerHTML = '<option value="">Acumulado' + (DIAS.length ? ' · ' + dBr(DIAS[0]) + ' a ' + dBr(DIAS[DIAS.length - 1]) + '/' + DIAS[DIAS.length - 1].slice(0, 4) : '') + '</option>' +
+    DIAS.slice().reverse().map(d => '<option value="' + d + '">' + sem(d) + ', ' + dBr(d) + '/' + d.slice(0, 4) + '</option>').join('');
+  sincronizar();
+}
+// veículos, eventos e motoristas listam só o que existe dentro dos outros filtros escolhidos
+const setorDe = new Map();
+function atualizarListas() {
+  const pl = {}, nv = new Map();
+  filtrar('frota').forEach(l => { pl[l.frota] = l.placa; nv.set(l.frota, (nv.get(l.frota) || 0) + 1); });
+  if (F.frota && !pl[F.frota]) pl[F.frota] = '';
+  $('fVei').innerHTML = '<option value="">Todos os veículos</option>' + Object.keys(pl).sort().map(f => '<option value="' + esc(f) + '">' + esc(f + (pl[f] ? ' · ' + pl[f] : '') + ' (' + fmt(nv.get(f) || 0) + ')') + '</option>').join('');
+  $('fVei').value = F.frota;
+  const ev = contar(filtrar('evento'), l => l.evento);
+  if (F.evento && !ev.some(e => e[0] === F.evento)) ev.push([F.evento, 0]);
+  $('fEv').innerHTML = '<option value="">Todos os eventos</option>' + ev.map(([e, n]) => '<option value="' + esc(e) + '">' + esc(cap(e) + ' (' + fmt(n) + ')') + '</option>').join('');
   $('fEv').value = F.evento;
-  const meses = [...new Set(TODOS_DIAS.map(d => d.slice(0, 7)).concat(MES ? [MES] : []))].sort().reverse();
-  $('fPer').innerHTML = meses.map(m => { const nome = MESES[+m.slice(5) - 1].slice(0, 3).replace(/^./, x => x.toUpperCase()) + '/' + m.slice(0, 4);
-    return '<option value="M:' + m + '">' + nome + ' · acumulado</option>' + (m === MES ? DIAS.slice().reverse().map(d => '<option value="D:' + d + '">' + sem(d) + ', ' + dBr(d) + '</option>').join('') : ''); }).join('');
-  $('fPer').value = F.dia ? 'D:' + F.dia : 'M:' + MES;
+  if (!setorDe.size) L0.filter(l => l.ident).forEach(l => { const m = setorDe.get(l.motorista) || new Map(); m.set(l.setor, (m.get(l.setor) || 0) + 1); setorDe.set(l.motorista, m); });
+  MOTORISTAS = contar(filtrar('motorista').filter(l => l.ident), l => l.motorista).map(([m, n]) => [m, n, [...setorDe.get(m)].sort((a, b) => b[1] - a[1])[0][0]]);
 }
-// veículos e motoristas acompanham o setor escolhido
-function montarVeiculos() {
-  const s = $('fSet').value, pl = {};
-  L0.filter(l => !s || l.setor === s).forEach(l => { pl[l.frota] = l.placa; });
-  const atual = $('fVei').value;
-  $('fVei').innerHTML = '<option value="">Todos os veículos</option>' + Object.keys(pl).sort().map(f => '<option value="' + esc(f) + '">' + esc(f + ' · ' + pl[f]) + '</option>').join('');
-  $('fVei').value = pl[atual] ? atual : '';
-  const setorDe = new Map(); L0.filter(l => l.ident).forEach(l => { const m = setorDe.get(l.motorista) || new Map(); m.set(l.setor, (m.get(l.setor) || 0) + 1); setorDe.set(l.motorista, m); });
-  MOTORISTAS = contar(L0.filter(l => l.ident && (!s || l.setor === s)), l => l.motorista).map(([m, n]) => [m, n, [...setorDe.get(m)].sort((a, b) => b[1] - a[1])[0][0]]);
-}
-
 
 /* ============================ FILTROS ============================ */
-const filtrar = (ign) => L0.filter(l => (ign === 'dia' || !F.dia || l.dia === F.dia) && (ign === 'setor' || !F.setor || l.setor === F.setor) && (!F.frota || l.frota === F.frota) &&
-  (ign === 'evento' || !F.evento || l.evento === F.evento) && (!F.motorista || l.motorista === F.motorista) && (ign === 'cat' || !F.cat || l.c === F.cat));
-const sincronizar = () => { $('fSet').value = F.setor; montarVeiculos(); $('fVei').value = F.frota; $('fMot').value = F.motorista; $('fEv').value = F.evento; $('fPer').value = F.dia ? 'D:' + F.dia : 'M:' + MES; };
+// filtrar('x') ignora o filtro x (usado para montar listas e rankings daquela própria dimensão)
+const filtrar = (ign) => L0.filter(l => (ign === 'dia' || !F.dia || l.dia === F.dia) && (ign === 'setor' || !F.setor || l.setor === F.setor) && (ign === 'frota' || !F.frota || l.frota === F.frota) &&
+  (ign === 'evento' || !F.evento || l.evento === F.evento) && (ign === 'motorista' || !F.motorista || l.motorista === F.motorista) && (ign === 'cat' || !F.cat || l.c === F.cat));
+const sincronizar = () => { $('fSet').value = F.setor; $('fMot').value = F.motorista; $('fPer').value = F.dia; atualizarListas(); };
 // cada filtro atualiza a tela assim que muda; voltar para "Todos" desfaz
-$('fSet').onchange = () => { F.setor = $('fSet').value; montarVeiculos(); F.frota = $('fVei').value; render(true); };
+$('fSet').onchange = () => { F.setor = $('fSet').value; F.frota = ''; F.motorista = ''; $('fMot').value = ''; render(true); };
 $('fVei').onchange = () => { F.frota = $('fVei').value; render(true); };
 $('fEv').onchange = () => { F.evento = $('fEv').value; render(); };
-$('fPer').onchange = () => { const p = $('fPer').value;
-  if (p.startsWith('M:') && p.slice(2) !== MES) { F.dia = ''; carregar(p.slice(2)); return; }
-  F.dia = p.startsWith('D:') ? p.slice(2) : ''; render(); };
+$('fPer').onchange = () => { F.dia = $('fPer').value; render(); };
 
 /* ============================ BUSCA DE MOTORISTA (sugestões ao digitar) ============================ */
 const iMot = $('fMot'), sMot = $('sMot'); let sugs = [], foco = -1;
@@ -487,6 +489,7 @@ function delta(el, atual, ant, bomSeSobe, pp) {
 }
 
 function render(enquadrar) {
+  atualizarListas();
   const L = filtrar();
   let A = L, B = null, txt = '';
   if (F.dia) { const i = DIAS.indexOf(F.dia); if (i > 0) { B = filtrar('dia').filter(l => l.dia === DIAS[i - 1]); txt = dBr(F.dia) + ' comparado a ' + dBr(DIAS[i - 1]); } }
@@ -529,20 +532,26 @@ function evolucao() {
   const c = new Map(contar(filtrar('dia'), l => l.dia)), v = DIAS.map(d => c.get(d) || 0);
   $('totEvol').textContent = fmt(v.reduce((s, x) => s + x, 0));
   const W = ev.clientWidth, H = ev.clientHeight; if (!W || !v.length) { ev.innerHTML = ''; return; }
-  const m = { l: 40, r: 18, t: 28, b: 24 }, mx = Math.max(10, ...v) * 1.12;
-  const x = i => m.l + (W - m.l - m.r) * (v.length === 1 ? .5 : i / (v.length - 1)), y = n => H - m.b - (H - m.t - m.b) * n / mx;
+  const m = { l: 44, r: 22, t: 30, b: 44 }, mx = Math.max(10, ...v) * 1.15;
+  // cada dia ocupa uma faixa e o ponto fica no meio dela (nada encosta nas bordas)
+  const larg = (W - m.l - m.r) / v.length, x = i => m.l + larg * (i + .5), y = n => H - m.b - (H - m.t - m.b) * n / mx;
   const passo = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(p => mx / p <= 5) || 5000;
+  const cada = Math.max(1, Math.ceil(52 / larg)), comValor = larg >= 30;
   let s = '<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22D3EE" stop-opacity=".4"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient></defs>';
-  for (let gq = 0; gq <= mx; gq += passo) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(gq) + '" y2="' + y(gq) + '" stroke="#123445"/><text x="' + (m.l - 7) + '" y="' + (y(gq) + 4) + '" text-anchor="end" fill="#A3C1CC" font-size="11">' + fmt(gq) + '</text>';
+  for (let gq = 0; gq <= mx; gq += passo) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(gq) + '" y2="' + y(gq) + '" stroke="#123445"/><text x="' + (m.l - 8) + '" y="' + (y(gq) + 4) + '" text-anchor="end" fill="#A3C1CC" font-size="11">' + fmt(gq) + '</text>';
+  // fins de semana com faixa de fundo
+  DIAS.forEach((d, i) => { const ds = new Date(d + 'T12:00:00').getDay(); if (ds === 0 || ds === 6) s += '<rect x="' + (x(i) - larg / 2) + '" y="' + m.t + '" width="' + larg + '" height="' + (H - m.t - m.b) + '" fill="rgba(34,211,238,.05)"/>'; });
   const pts = v.map((n, i) => x(i) + ',' + y(n)).join(' ');
   s += '<polygon points="' + x(0) + ',' + y(0) + ' ' + pts + ' ' + x(v.length - 1) + ',' + y(0) + '" fill="url(#ga)"/><polyline points="' + pts + '" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #22D3EE)"/>';
-  const sel = F.dia ? DIAS.indexOf(F.dia) : v.length - 1, cada = Math.ceil(v.length / Math.max(2, Math.floor((W - 60) / 46)));
+  const sel = F.dia ? DIAS.indexOf(F.dia) : -1;
   v.forEach((n, i) => {
-    s += '<g class="pt" data-d="' + DIAS[i] + '" style="cursor:pointer"><rect x="' + (x(i) - 12) + '" y="' + m.t + '" width="24" height="' + (H - m.t - m.b) + '" fill="transparent"/><circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (i === sel ? 5.5 : 4) + '" fill="#22D3EE" stroke="#071C27" stroke-width="2"/><title>' + sem(DIAS[i]) + ' ' + dBr(DIAS[i]) + ': ' + fmt(n) + ' eventos</title></g>';
-    if (i % cada === 0 || i === v.length - 1) s += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle" fill="#A3C1CC" font-size="11">' + dBr(DIAS[i]) + '</text>';
+    const on = i === sel;
+    s += '<g class="pt" data-d="' + DIAS[i] + '" style="cursor:pointer"><rect x="' + (x(i) - larg / 2) + '" y="' + m.t + '" width="' + larg + '" height="' + (H - m.t - m.b + 30) + '" fill="' + (on ? 'rgba(34,211,238,.12)' : 'transparent') + '"/>' +
+      '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (on ? 6 : 4) + '" fill="' + (on ? '#fff' : '#22D3EE') + '" stroke="#071C27" stroke-width="2"/><title>' + sem(DIAS[i]) + ' ' + dBr(DIAS[i]) + ': ' + fmt(n) + ' eventos</title></g>';
+    if (comValor || on) s += '<text x="' + x(i) + '" y="' + (y(n) - 11) + '" text-anchor="middle" fill="' + (on ? '#fff' : '#DCEEF3') + '" font-size="' + (on ? 13 : 11.5) + '" font-weight="700" pointer-events="none">' + fmt(n) + '</text>';
+    if (i % cada === 0 || on) s += '<text x="' + x(i) + '" y="' + (H - m.b + 18) + '" text-anchor="middle" fill="' + (on ? '#fff' : '#BCD6DE') + '" font-size="11.5" font-weight="600" pointer-events="none">' + dBr(DIAS[i]) + '</text>' +
+      '<text x="' + x(i) + '" y="' + (H - m.b + 33) + '" text-anchor="middle" fill="#8FAFBA" font-size="10.5" pointer-events="none">' + sem(DIAS[i]) + '</text>';
   });
-  const lx = Math.min(W - m.r - 26, Math.max(m.l + 26, x(sel))), ly = y(v[sel]) - 20;
-  s += '<rect x="' + (lx - 26) + '" y="' + (ly - 11) + '" width="52" height="21" rx="4" fill="#0A2E3D" stroke="#22D3EE"/><text x="' + lx + '" y="' + (ly + 4) + '" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">' + fmt(v[sel]) + '</text>';
   ev.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolução diária de eventos">' + s + '</svg>';
   ev.querySelectorAll('.pt').forEach(g => g.onclick = () => { F.dia = F.dia === g.dataset.d ? '' : g.dataset.d; sincronizar(); render(); });
 }
@@ -588,12 +597,12 @@ carregar();
 }
 </script>
 <style>
-  @media (max-width: 1380px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .baixo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .baixo > section:nth-child(2) { grid-column: 1 / -1; order: 3; } }
+  @media (max-width: 1380px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .baixo { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 1100px) { .meio { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {
     .wrap { padding: 0 12px; } .marca { border: 0; padding: 0; } .titulo h1 { font-size: 21px; } .titulo .ic { display: none; }
     .kpis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .kpi { grid-template-columns: 34px auto minmax(0, 1fr); } .kpi .ic { width: 28px; height: 28px; } .kpi .v { font-size: 24px; }
-    .baixo { grid-template-columns: minmax(0, 1fr); } .baixo > section:nth-child(2) { order: 0; }
+    .baixo { grid-template-columns: minmax(0, 1fr); }
     .btA, .btL { flex: 1; justify-content: center; } #mapa { height: 400px; } .rosca { grid-template-columns: 120px minmax(0, 1fr); }
   }
 </style>
