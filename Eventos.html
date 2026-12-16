@@ -178,6 +178,7 @@ td { font-variant-numeric: tabular-nums; }
   .lado { display: grid; grid-template-rows: auto 1fr; gap: 14px; }
   .lado > section:last-child { display: flex; flex-direction: column; }
   .lado > section:last-child .rosca { flex: 1; align-content: center; }
+  .meio > section:first-child { display: flex; flex-direction: column; } .meio > section:first-child #mapa { flex: 1; height: auto; min-height: 500px; }
   #mapa { height: 500px; border-radius: 10px; background: #04163A; border: 1px solid var(--linha); position: relative; }
   .leaflet-container { background: #04163A; font-family: 'Plus Jakarta Sans', sans-serif; }
   .osm-escuro { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.35); }
@@ -198,6 +199,20 @@ td { font-variant-numeric: tabular-nums; }
   #evol { position: relative; }
   #evol svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .rosca { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 18px; align-items: center; }
+  /* tipos: rosca com as duas categorias + todos os tipos em lista */
+  .tipos { display: flex; flex-direction: column; gap: 10px; }
+  .tipos .ladoR { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .tipos svg { width: 100%; } .tipos svg text { font-family: 'Exo 2', sans-serif; }
+  .tipos .rl { display: flex; flex-direction: column; gap: 6px; }
+  .tipos .rl button { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 8px; border-radius: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink2); text-align: left; }
+  .tipos .rl button.on, .tipos .rl button:hover { background: rgba(34,211,238,.08); color: #fff; }
+  .tipos .rl i { width: 9px; height: 9px; border-radius: 50%; } .tipos .rl b { color: #fff; margin-left: auto; }
+  .lt { display: flex; flex-direction: column; }
+  .lt button { display: grid; grid-template-columns: 10px minmax(0, 1fr) minmax(40px, 24%) 46px 44px; gap: 8px; align-items: center; background: none; border: 0; padding: 3px 4px; border-radius: 6px; text-align: left; color: var(--ink); font-size: 13px; }
+  .lt button:hover, .lt button.on { background: rgba(34,211,238,.1); }
+  .lt i { width: 9px; height: 9px; border-radius: 50%; } .lt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lt .bt { height: 6px; background: #12325C; border-radius: 4px; overflow: hidden; } .lt .bt u { display: block; height: 100%; border-radius: 4px; }
+  .lt b { font: 700 13px 'Exo 2', sans-serif; color: #fff; text-align: right; } .lt small { color: var(--ink3); text-align: right; font-size: 11.5px; }
   .rosca svg text { font-family: 'Exo 2', sans-serif; }
   .legd { display: flex; flex-direction: column; gap: 2px; }
   .legd button { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: none; border: 0; padding: 5px 6px; border-radius: 6px; font-size: 13.5px; color: var(--ink); text-align: left; min-height: 32px; }
@@ -220,13 +235,13 @@ td { font-variant-numeric: tabular-nums; }
       </section>
       <section class="painel">
         <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><h2>Tipos de Eventos</h2><div class="dir">clique para filtrar</div></div>
-        <div class="rosca"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Tipos de eventos"></svg><div class="legd" id="legd"></div></div>
+        <div class="tipos"><div class="ladoR"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Segurança e performance"></svg><div class="rl" id="roscaLeg"></div></div><div class="lt" id="legd"></div></div>
       </section>
     </div>
   </div>
 
 <style>
-  .baixo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; }
+  .baixo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .rk { display: flex; flex-direction: column; gap: 2px; }
   .rk button { display: grid; grid-template-columns: 26px minmax(0, 1fr) 46px; grid-template-areas: 'p n q' 'p b q'; gap: 3px 10px; align-items: center; background: none; border: 0; padding: 6px 4px; border-radius: 8px; text-align: left; min-height: 46px; }
   .rk button:hover, .rk button.on { background: rgba(34,211,238,.07); }
@@ -262,18 +277,43 @@ td { font-variant-numeric: tabular-nums; }
 </style>
   <div class="baixo">
     <section class="painel">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><h2>Top 10 <small id="subRk"></small></h2>
-        <div class="dir"><div class="abas" id="abasRk"><button data-r="mot" class="on">Motoristas</button><button data-r="vei">Veículos</button></div></div></div>
-      <div class="rk" id="rk"></div>
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><h2>Ranking <small id="subRk"></small></h2>
+        <div class="dir"><div class="abas" id="abasRk"><button data-r="mot" class="on">Motoristas</button><button data-r="vei">Veículos</button></div><div class="abas" id="abasOrd" title="Ordenar o Top 10 por"><button data-o="ev" class="on">Eventos</button><button data-o="ev100">Eventos/100 km</button><button data-o="kml">km/l</button></div></div></div>
+      <div class="duas">
+        <div><h3 class="tr pior">10 piores <small>sinalizar à operação</small></h3><div class="rk10" id="rk"></div></div>
+        <div><h3 class="tr melhor">10 melhores</h3><div class="rk10" id="rkM"></div></div>
+      </div>
     </section>
     <section class="painel">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><h2>Últimos Eventos Registrados</h2><div class="dir"><span id="nTab"></span></div></div>
-      <div class="scroll" style="max-height:470px"><table><thead><tr><th>Data / Hora</th><th>Veículo</th><th>Motorista</th><th>Setor</th><th>Evento</th><th>Velocidade</th><th>Localização</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="scroll" style="max-height:560px"><table><thead><tr><th>Data / Hora</th><th>Veículo</th><th>Motorista</th><th>Setor</th><th>Evento</th><th>Velocidade</th><th>Localização</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
       <button class="link" id="bMais" style="margin-top:8px;display:none"></button>
     </section>
   </div>
 
 <style>
+  /* Top 10 em tabela: posição · nome · barra · eventos · km · eventos/100 km · km/l */
+  .rk10 { display: flex; flex-direction: column; }
+  .duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+  .tr { margin: 2px 0 8px; font: 700 14.5px 'Exo 2', sans-serif; display: flex; align-items: center; gap: 8px; }
+  .tr::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+  .tr.pior { color: #FF7A86; } .tr.melhor { color: #3EE89A; } .tr small { font: 500 12px 'Plus Jakarta Sans', sans-serif; color: var(--ink3); }
+  @media (max-width: 1100px) { .duas { grid-template-columns: minmax(0, 1fr); } }
+  .rk10 .lin { display: grid; grid-template-columns: 30px minmax(0, 1fr) 62px 70px 78px 118px; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 8px; background: none; border: 0; text-align: left; color: inherit; width: 100%; }
+  .rk10 button.lin { cursor: pointer; } .rk10 button.lin:hover, .rk10 button.lin.on { background: rgba(34,211,238,.1); }
+  .rk10 button.lin + button.lin { border-top: 1px solid rgba(90,215,255,.1); }
+  .rk10 .cab { font: 700 12px 'Exo 2', sans-serif; color: var(--ink2); text-transform: uppercase; letter-spacing: .4px; padding-top: 0; padding-bottom: 6px; border-bottom: 1px solid rgba(90,215,255,.25); }
+  .rk10 .cab span:nth-child(n+4) { text-align: right; } .rk10 .cab .ord { color: #fff; }
+  .rk10 .p { font: 700 15px 'Exo 2', sans-serif; color: var(--ink); }
+  .rk10 .n { font-size: 14.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rk10 .n small { font-weight: 500; color: var(--ink3); font-size: 12px; margin-left: 8px; }
+  .rk10 .b { height: 9px; background: #12325C; border-radius: 5px; overflow: hidden; }
+  .rk10 .b i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #0FB5C9, #22D3EE); box-shadow: 0 0 10px rgba(34,211,238,.5); }
+  .rk10 .b i.ruim { background: linear-gradient(90deg, #C93A4B, #FF6B78); box-shadow: 0 0 10px rgba(255,77,94,.45); }
+  .rk10 .c { font: 600 14px 'Exo 2', sans-serif; text-align: right; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rk10 .c.ord { color: #fff; font-weight: 700; font-size: 15px; }
+  .rk10 .c em { font-style: normal; font-size: 12px; margin-left: 4px; }
+  @media (max-width: 700px) { .rk10 .lin { grid-template-columns: 26px minmax(0, 1fr) 56px 64px 100px; } .rk10 .km { display: none; } }
   .rk .kml { font-style: normal; font-size: 11.5px; font-weight: 700; margin-left: 8px; white-space: nowrap; } .rk .kml.sem { color: var(--ink3); font-weight: 500; }
   #legEvol { white-space: nowrap; } #abasEvol button { padding: 4px 12px; min-height: 28px; }
   #evol { height: 300px; }
@@ -314,7 +354,7 @@ const num = v => { if (v === '' || v == null) return null; const n = Number(Stri
 const dBr = d => d.slice(8, 10) + '/' + d.slice(5, 7);
 const sem = d => SEMANA[new Date(d + 'T12:00:00').getDay()];
 const cap = s => { s = String(s || ''); return s.charAt(0) + s.slice(1).toLowerCase(); };
-const curto = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? cap(p[0]) + ' ' + p[p.length - 1].charAt(0) + '.' : cap(n); };
+const curto = n => { n = String(n || '').replace(/\([^)]*\)/g, ' ').trim(); const p = n.split(/\s+/); return p.length > 1 ? cap(p[0]) + ' ' + p[p.length - 1].charAt(0) + '.' : cap(n); };
 const contar = (L, f) => { const o = new Map(); L.forEach(l => { const k = f(l); o.set(k, (o.get(k) || 0) + 1); }); return [...o].sort((a, b) => b[1] - a[1]); };
 const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const cat = ev => CAT.find(c => c[3].test(ev)) || CAT[CAT.length - 1];
@@ -461,11 +501,12 @@ base.on('tileerror', () => { if (carregou || ++falhas < 4) return; mapa.removeLa
 // a camada de calor fica sempre no mapa (tirar e recolocar causa erro no leaflet.heat); no modo Pontos ela só fica vazia
 const calor = L.heatLayer([], { radius: 20, blur: 18, minOpacity: .3, maxZoom: 15, gradient: { .2: '#22c55e', .5: '#facc15', .75: '#f97316', 1: '#ef4444' } }).addTo(mapa);
 // aba Pontos: clusters que se dividem conforme o zoom até mostrar cada evento
-const clusters = L.markerClusterGroup({ maxClusterRadius: 55, showCoverageOnHover: false, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 18, chunkedLoading: true,
+const clusters = L.markerClusterGroup({ maxClusterRadius: 18,   // só junta pontos praticamente colados
+   showCoverageOnHover: false, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 18, chunkedLoading: true,
   iconCreateFunction: cl => {
     const filhos = cl.getAllChildMarkers(), n = filhos.length, seg = filhos.filter(m => m.options.cat === 'seg').length;
-    const cor = seg * 2 > n ? '#FF4D5E' : '#F5B83D', t = n < 10 ? 32 : n < 50 ? 38 : n < 200 ? 44 : n < 1000 ? 50 : 56;
-    return L.divIcon({ className: '', iconSize: [t, t], html: '<div class="pq" style="width:' + t + 'px;height:' + t + 'px;--c:' + cor + ';border-color:' + cor + '">' + fmt(n) + '</div>' });
+    const cor = seg * 2 > n ? '#FF4D5E' : '#F5B83D', t = n < 10 ? 22 : n < 100 ? 26 : n < 1000 ? 31 : 36;   // bolinhas pequenas: o raio de agrupamento também é pequeno
+    return L.divIcon({ className: '', iconSize: [t, t], html: '<div class="pq" style="width:' + t + 'px;height:' + t + 'px;font-size:' + (t < 26 ? 10.5 : 11.5) + 'px;border-width:2px;box-shadow:0 0 0 2px rgba(3,16,40,.6),0 0 10px ' + cor + ';--c:' + cor + ';border-color:' + cor + '">' + fmt(n) + '</div>' });
   } });
 let marcador = null, chaveEnq = '';
 
@@ -478,15 +519,13 @@ function desenharMapa(lista, enquadrar) {
   if (modoMapa === 'calor') {
     calor.setOptions({ max: Math.max(1.5, Math.min(40, p.length / 180)) });
     calor.setLatLngs(p.map(l => [l.lat, l.lng, 1]));
+    $('legMapa').style.display = '';
     $('legMapa').innerHTML = 'Intensidade de eventos<i class="grad"></i><div class="ext"><span>Baixa</span><span>Alta</span></div>';
   } else {
     clusters.addLayers(p.map(l => L.circleMarker([l.lat, l.lng], { cat: l.c, radius: 6, color: '#fff', weight: 1.5, fillColor: l.c === 'seg' ? '#FF4D5E' : '#F5B83D', fillOpacity: .95 })
       .bindPopup(() => popupEvento(l))));
     clusters.addTo(mapa);
-    $('legMapa').innerHTML = '<div class="cat"><span><i style="width:18px;height:18px;background:rgba(3,16,40,.9);border:2px solid #FF4D5E"></i>Grupo · maioria segurança</span></div>' +
-      '<div class="cat" style="margin-top:4px"><span><i style="width:18px;height:18px;background:rgba(3,16,40,.9);border:2px solid #F5B83D"></i>Grupo · maioria performance</span></div>' +
-      '<div class="cat" style="margin-top:6px"><span><i style="background:#FF4D5E"></i>Segurança</span><span><i style="background:#F5B83D"></i>Performance</span></div>' +
-      '<div class="ext" style="margin-top:6px">Aproxime para separar os grupos</div>';
+    $('legMapa').style.display = 'none';   // modo Pontos: sem legenda
   }
   const chave = [F.setor, F.frota, F.motorista, F.evento, F.cat].join('|');
   if ((enquadrar || chave !== chaveEnq) && p.length) { mapa.fitBounds(L.latLngBounds(p.map(l => [l.lat, l.lng])), { padding: [30, 30], maxZoom: 15 }); chaveEnq = chave; }
@@ -558,19 +597,20 @@ function render(enquadrar) {
 }
 
 function rosca() {
-  const ct = contar(filtrar('evento'), l => l.evento), tot = ct.reduce((s, x) => s + x[1], 0);
-  const fat = ct.slice(0, 4).map((x, i) => ({ k: x[0], n: x[1], cor: CORES[i] })), out = ct.slice(4).reduce((s, x) => s + x[1], 0);
-  if (out) fat.push({ k: '', n: out, cor: OUTROS, outros: ct.length - 4 });
-  let ang = -Math.PI / 2; const R = 64, r = 46, cx = 75, cy = 75, gap = fat.length > 1 ? 0.025 : 0;
-  const arco = (a0, a1) => { const p = (rr, aa) => (cx + rr * Math.cos(aa)).toFixed(2) + ' ' + (cy + rr * Math.sin(aa)).toFixed(2), g = a1 - a0 > Math.PI ? 1 : 0;
-    return 'M' + p(R, a0) + 'A' + R + ' ' + R + ' 0 ' + g + ' 1 ' + p(R, a1) + 'L' + p(r, a1) + 'A' + r + ' ' + r + ' 0 ' + g + ' 0 ' + p(r, a0) + 'Z'; };
-  const sel = F.evento ? (ct.find(x => x[0] === F.evento) || [0, 0])[1] : tot;
-  $('rosca').innerHTML = (tot ? fat.map(f => { const a0 = ang, a1 = ang + 2 * Math.PI * f.n / tot - 1e-6; ang = a1;
-    return '<path d="' + arco(a0 + gap, a1 - gap) + '" fill="' + f.cor + '" opacity="' + (F.evento && f.k !== F.evento ? .3 : 1) + '" style="filter:drop-shadow(0 0 5px ' + f.cor + ')"><title>' + esc(f.k ? cap(f.k) : 'Outros') + ': ' + fmt(f.n) + '</title></path>'; }).join('') : '') +
-    '<text x="75" y="76" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">' + fmt(sel) + '</text><text x="75" y="95" text-anchor="middle" fill="#B8CFE8" font-size="12">eventos</text>';
-  $('legd').innerHTML = fat.map(f => '<button data-k="' + esc(f.k) + '"' + (f.k && f.k === F.evento ? ' class="on"' : '') + (f.k ? '' : ' disabled') + ' title="' + esc(f.k ? cap(f.k) : '') + '"><i style="background:' + f.cor + ';box-shadow:0 0 6px ' + f.cor + '"></i><span>' +
-    (f.k ? esc(cap(f.k)) : 'Outros (' + f.outros + ' tipos)') + '</span><b>' + pct(f.n, tot) + ' <small>(' + fmt(f.n) + ')</small></b></button>').join('') || '<div class="vazio">Sem eventos.</div>';
-  $('legd').querySelectorAll('button[data-k]').forEach(b => { if (b.dataset.k) b.onclick = () => { F.evento = F.evento === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); }; });
+  // rosca: Segurança × Performance (clique filtra a categoria) · lista: todos os tipos, na cor da categoria
+  const Xc = filtrar('cat'), sg = Xc.filter(l => l.c === 'seg').length, tot = Xc.length, pf = tot - sg;
+  const R = 62, C = 2 * Math.PI * R, fr = tot ? sg / tot : 0, gap = sg && pf ? 3 : 0;
+  const arc = (ini, len, cor, k) => '<circle data-c="' + k + '" cx="75" cy="75" r="' + R + '" fill="none" stroke="' + cor + '" stroke-width="18" stroke-dasharray="' + Math.max(0, len - gap) + ' ' + C + '" stroke-dashoffset="' + (-ini) + '" transform="rotate(-90 75 75)" style="cursor:pointer;filter:drop-shadow(0 0 5px ' + cor + ')" opacity="' + (F.cat && F.cat !== k ? .3 : 1) + '"><title>' + (k === 'seg' ? 'Segurança' : 'Performance') + '</title></circle>';
+  $('rosca').innerHTML = '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="#123542" stroke-width="18"/>' + (tot ? arc(0, C * fr, CAT[0][2], 'seg') + arc(C * fr, C * (1 - fr), CAT[1][2], 'perf') : '') +
+    '<text x="75" y="76" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">' + fmt(F.cat === 'seg' ? sg : F.cat === 'perf' ? pf : tot) + '</text><text x="75" y="95" text-anchor="middle" fill="#B8CFE8" font-size="12">eventos</text>';
+  const rl = $('roscaLeg');
+  rl.innerHTML = [['seg', 'Segurança', CAT[0][2], sg], ['perf', 'Performance', CAT[1][2], pf]].map(([k, n, c, v]) => '<button data-c="' + k + '"' + (F.cat === k ? ' class="on"' : '') + '><i style="background:' + c + '"></i>' + n + '<b>' + pct(v, tot) + '</b></button>').join('');
+  document.querySelectorAll('#rosca [data-c], #roscaLeg [data-c]').forEach(e => e.onclick = () => { F.cat = F.cat === e.dataset.c ? '' : e.dataset.c; render(); });
+  const ct = contar(filtrar('evento'), l => l.evento), te = ct.reduce((s, x) => s + x[1], 0), mx = ct.length ? ct[0][1] : 1;
+  $('legd').innerHTML = ct.map(([k, n]) => { const cor = cat(k)[2];
+    return '<button data-k="' + esc(k) + '"' + (k === F.evento ? ' class="on"' : '') + ' title="' + esc(cap(k)) + ': ' + fmt(n) + ' eventos"><i style="background:' + cor + ';box-shadow:0 0 6px ' + cor + '"></i><span>' + esc(cap(k)) + '</span>' +
+      '<span class="bt"><u style="width:' + Math.max(3, 100 * n / mx) + '%;background:' + cor + '"></u></span><b>' + fmt(n) + '</b><small>' + pct(n, te) + '</small></button>'; }).join('') || '<div class="vazio">Sem eventos.</div>';
+  $('legd').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { F.evento = F.evento === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); });
 }
 
 const ev = $('evol');
@@ -619,42 +659,66 @@ function evolucao() {
 new ResizeObserver(() => { if (L0.length) evolucao(); }).observe(ev);
 $('abasEvol').querySelectorAll('button').forEach(b => b.onclick = () => { modoEvol = b.dataset.e; $('abasEvol').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); evolucao(); });
 
-// ranking de motoristas ou veículos. Com desempenho: eventos a cada 100 km (mín. KM_MIN_RANKING km) e km/l comparado à referência
-const kmlTxt = (kml, ref, nomeRef) => { if (!kml) return '<em class="kml sem">sem leitura</em>';
-  const d = ref ? 100 * (kml / ref - 1) : null, cor = d == null || Math.abs(d) < 3 ? 'var(--ink2)' : d > 0 ? 'var(--ok)' : '#FF7A86';
-  return '<em class="kml" style="color:' + cor + '" title="' + (ref ? 'média ' + esc(nomeRef) + ': ' + f2(ref) + ' km/l' : '') + '">' + f2(kml) + ' km/l' + (d == null ? '' : ' (' + (d >= 0 ? '+' : '') + Math.round(d) + '%)') + '</em>'; };
+// Top 10 de motoristas ou veículos, ordenado por: eventos · eventos a cada 100 km (mín. KM_MIN_RANKING km) · km/l (piores em relação à média)
+// km/l: veículo comparado à média do seu tipo; motorista comparado à média da operação. Sem leitura de consumo não entra no km/l.
+let modoOrd = 'ev';
 function ranking(L) {
+  const temD = temDesemp(), campo = modoRk === 'mot' ? 'motorista' : 'frota';
   const setorDe = (lista, chave) => { const m = new Map(); lista.forEach(l => { const o = m.get(chave(l)) || new Map(); o.set(l.setor, (o.get(l.setor) || 0) + 1); m.set(chave(l), o); });
     return k => m.get(k) ? [...m.get(k)].sort((a, b) => b[1] - a[1])[0][0] : ''; };
   const agrupa = (X, f) => { const m = new Map(); X.forEach(o => { const k = f(o); if (!m.has(k)) m.set(k, []); m.get(k).push(o); }); return m; };
-  let itens, porTaxa = temDesemp();
+  let itens = [];
   if (modoRk === 'mot') {
-    const Lm = L.filter(l => l.ident), s = setorDe(Lm, l => l.motorista);
-    if (porTaxa) {
-      const dm = filtrarDM(F.dia), por = agrupa(dm, o => o.chave), opDe = new Map(), refOp = new Map();
-      por.forEach((X, k) => { const o = agrupa(X, x => x.op); opDe.set(k, [...o].sort((a, b) => consumo(b[1]).km - consumo(a[1]).km)[0][0]); });
+    const Lm = L.filter(l => l.ident), s = setorDe(Lm, l => l.motorista), base = new Map();
+    contar(Lm, l => l.motorista).forEach(([k, n]) => base.set(chaveNome(k), { k, n }));
+    const por = temD ? agrupa(filtrarDM(F.dia), o => o.chave) : new Map(), opDe = new Map(), refOp = new Map();
+    if (temD) {
+      por.forEach((X, ck) => { opDe.set(ck, [...agrupa(X, x => x.op)].sort((a, b) => consumo(b[1]).km - consumo(a[1]).km)[0][0]); if (!base.has(ck) && !F.evento && !F.cat) base.set(ck, { k: X[0].nome, n: 0 }); });
       agrupa(filtrarDM(F.dia, 'motorista'), o => o.op).forEach((X, op) => refOp.set(op, consumo(X).kml));
-      itens = contar(Lm, l => l.motorista).map(([k, n]) => { const ck = chaveNome(k), X = por.get(ck); if (!X) return null; const c = consumo(X); if (c.km < KM_MIN_RANKING) return null;
-        const op = opDe.get(ck); return { k, nome: curto(k), full: k, sub: s(k), n, km: c.km, v: 100 * n / c.km, kml: c.kml, ref: refOp.get(op), nomeRef: 'da operação ' + op }; })
-        .filter(Boolean).sort((a, b) => b.v - a.v);
-    } else itens = contar(Lm, l => l.motorista).map(([k, n]) => ({ k, nome: curto(k), full: k, sub: s(k), n, v: n }));
+    }
+    base.forEach(({ k, n }, ck) => { const X = por.get(ck), c = X ? consumo(X) : null, op = opDe.get(ck);
+      itens.push({ k, nome: curto(k), sub: s(k) || (op ? op : ''), full: k, n, c, ref: refOp.get(op), nomeRef: 'média da operação ' + (op || '') }); });
   } else {
-    const s = setorDe(L, l => l.frota), pl = {}; L.forEach(l => { pl[l.frota] = l.placa; });
-    if (porTaxa) {
-      const por = agrupa(filtrarDV(F.dia), o => o.placa), refTipo = new Map();
+    const s = setorDe(L, l => l.frota), pl = {}, base = new Map();
+    L.forEach(l => { pl[l.frota] = String(l.placa || '').toUpperCase(); });
+    contar(L, l => l.frota).forEach(([k, n]) => base.set(k, n));
+    const dv = temD ? filtrarDV(F.dia) : [], por = agrupa(dv, o => o.placa), refTipo = new Map(), frotaDe = new Map();
+    if (temD) {
+      dv.forEach(o => frotaDe.set(o.placa, o.frota));
+      frotaDe.forEach((fr, placa) => { if (!base.has(fr) && !F.evento && !F.cat) { base.set(fr, 0); pl[fr] = placa; } });
       agrupa(filtrarDV(F.dia, 'frota'), o => o.tipo).forEach((X, t) => refTipo.set(t, consumo(X).kml));
-      itens = contar(L, l => l.frota).map(([k, n]) => { const X = por.get(String(pl[k] || '').toUpperCase()); if (!X) return null; const c = consumo(X); if (c.km < KM_MIN_RANKING) return null;
-        const tipo = X[0].tipo; return { k, nome: k, full: k + ' · ' + pl[k] + ' · ' + tipo, sub: s(k), n, km: c.km, v: 100 * n / c.km, kml: c.kml, ref: refTipo.get(tipo), nomeRef: 'do tipo ' + tipo }; })
-        .filter(Boolean).sort((a, b) => b.v - a.v);
-    } else itens = contar(L, l => l.frota).map(([k, n]) => ({ k, nome: k, full: k + ' · ' + pl[k], sub: s(k), n, v: n }));
+    }
+    base.forEach((n, k) => { const X = por.get(pl[k]), c = X ? consumo(X) : null, tipo = X ? X[0].tipo : tipoDe(k), sub = s(k) || (X ? X[0].setor : '');
+      itens.push({ k, nome: k, sub: sub + (temD ? ' · ' + tipo : ''), full: k + (pl[k] ? ' · ' + pl[k] : ''), n, c, ref: refTipo.get(tipo), nomeRef: 'média do tipo ' + tipo }); });
   }
-  $('subRk').textContent = porTaxa ? 'por 100 km' : ''; $('subRk').title = porTaxa ? 'Eventos a cada 100 km rodados · só entra quem rodou pelo menos ' + KM_MIN_RANKING + ' km no período · ao lado, o km/l comparado à média' : '';
-  const vis = itens.slice(0, 10), mx = itens.length ? itens[0].v : 1, campo = modoRk === 'mot' ? 'motorista' : 'frota';
-  $('rk').innerHTML = vis.map((it, i) => '<button data-k="' + esc(it.k) + '" title="' + esc(it.full + ' · ' + it.sub + (porTaxa ? ' · ' + fmt(it.n) + ' eventos em ' + fmt(Math.round(it.km)) + ' km' : '')) + '"' + (F[campo] === it.k ? ' class="on"' : '') + '><span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(it.nome) +
-    '<small>' + esc(it.sub) + '</small>' + (porTaxa ? kmlTxt(it.kml, it.ref, it.nomeRef) : '') + '</span>' +
-    '<span class="b"><i style="width:' + Math.max(3, 100 * it.v / mx) + '%"></i></span><span class="q">' + (porTaxa ? f1(it.v) : fmt(it.n)) + '</span></button>').join('') || '<div class="vazio">Sem dados com esses filtros.</div>';
-  $('rk').querySelectorAll('button').forEach(b => b.onclick = () => { F[campo] = F[campo] === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); });
+  itens.forEach(it => { it.km = it.c ? it.c.km : null; it.ev100 = it.c && it.c.km >= KM_MIN_RANKING ? 100 * it.n / it.c.km : null;
+    it.kml = it.c ? it.c.kml : null; it.dev = it.kml && it.ref ? 100 * (it.kml / it.ref - 1) : null; });
+  const ord = temD ? modoOrd : 'ev';
+  // piores: mais eventos / maior taxa / km/l mais abaixo da média · melhores: o contrário (só quem rodou o mínimo de km)
+  const rodou = i => !temD || (i.km != null && i.km >= KM_MIN_RANKING);
+  const lista = ord === 'ev' ? itens.filter(i => i.n > 0).sort((a, b) => b.n - a.n)
+    : ord === 'ev100' ? itens.filter(i => i.ev100 != null).sort((a, b) => b.ev100 - a.ev100)
+    : itens.filter(i => i.dev != null && i.km >= KM_MIN_RANKING).sort((a, b) => a.dev - b.dev);
+  const melhores = ord === 'ev' ? itens.filter(rodou).sort((a, b) => a.n - b.n || (b.km || 0) - (a.km || 0))
+    : ord === 'ev100' ? itens.filter(i => i.ev100 != null).sort((a, b) => a.ev100 - b.ev100 || b.km - a.km)
+    : itens.filter(i => i.dev != null && i.km >= KM_MIN_RANKING).sort((a, b) => b.dev - a.dev);
+  $('abasOrd').style.display = temD ? '' : 'none';
+  $('subRk').textContent = ord === 'ev' ? 'por quantidade de eventos' : ord === 'ev100' ? 'eventos a cada 100 km · mín. ' + KM_MIN_RANKING + ' km' : 'km/l em relação à ' + (modoRk === 'mot' ? 'média da operação' : 'média do tipo de veículo');
+  const kmlCel = it => !it.c ? '—' : !it.kml ? '<span style="color:var(--ink3)">sem leitura</span>' : f2(it.kml) + (it.dev == null ? '' : '<em style="color:' + (Math.abs(it.dev) < 3 ? 'var(--ink2)' : it.dev > 0 ? 'var(--ok)' : '#FF7A86') + '">' + (it.dev >= 0 ? '+' : '') + Math.round(it.dev) + '%</em>');
+  const oc = o => ord === o ? ' ord' : '';
+  const cab = '<div class="lin cab"><span>#</span><span>' + (modoRk === 'mot' ? 'Motorista' : 'Veículo') + '</span><span class="ev' + oc('ev') + '">Eventos</span>' + (temD ? '<span class="km">km</span><span class="' + oc('ev100') + '">Ev./100 km</span><span class="' + oc('kml') + '">km/l</span>' : '') + '</div>';
+  const linhas = vis => vis.map((it, i) => '<button class="lin' + (F[campo] === it.k ? ' on' : '') + '" data-k="' + esc(it.k) + '" title="' + esc(it.full + (it.sub ? ' · ' + it.sub : '') + (it.kml && it.ref ? ' · ' + it.nomeRef + ': ' + f2(it.ref) + ' km/l' : '')) + '">' +
+    '<span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(it.nome) + '<small>' + esc(it.sub) + '</small></span>' +
+    '<span class="c ev' + oc('ev') + '">' + fmt(it.n) + '</span>' +
+    (temD ? '<span class="c km">' + (it.km == null ? '—' : fmt(Math.round(it.km))) + '</span><span class="c' + oc('ev100') + '">' + (it.ev100 == null ? '—' : f1(it.ev100)) + '</span><span class="c' + oc('kml') + '">' + kmlCel(it) + '</span>' : '') +
+    '</button>').join('') || '<div class="vazio">Sem dados com esses filtros.</div>';
+  // sem desempenho não há como saber quem rodou: "melhores" por eventos ficaria sem sentido
+  $('rk').innerHTML = cab + linhas(lista.slice(0, 10));
+  $('rkM').parentNode.style.display = temD ? '' : 'none';
+  $('rkM').innerHTML = cab + linhas(melhores.slice(0, 10));
+  document.querySelectorAll('#rk button.lin, #rkM button.lin').forEach(b => b.onclick = () => { F[campo] = F[campo] === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); });
 }
+$('abasOrd').querySelectorAll('button').forEach(b => b.onclick = () => { modoOrd = b.dataset.o; $('abasOrd').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ranking(filtrar()); });
 $('abasRk').querySelectorAll('button').forEach(b => b.onclick = () => { modoRk = b.dataset.r; rkTodos = false; $('abasRk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ranking(filtrar()); });
 
 function tabela(L) {
@@ -716,54 +780,16 @@ carregar();
     /* fundo 2: a imagem inteira; véu escuro só no meio, atrás do painel, para o globo, o ônibus e as ondas ficarem nítidos */
     body::before { background: radial-gradient(ellipse 34% 46% at 50% 54%, rgba(2, 12, 32, .5), rgba(2, 12, 32, 0) 100%), var(--fundo) center / cover no-repeat; }
   }
-  @media (min-width: 1280px) and (min-height: 820px) {
-    html, body { height: 100%; overflow: hidden; }
-    body { display: flex; flex-direction: column; }
-    .wrap { max-width: none; width: min(1640px, 92vw); }
-    .cab { padding-top: 10px; padding-bottom: 6px; flex: none; }
-    .marca img { height: 44px; } .titulo h1 { font-size: 24px; } .titulo p { font-size: 13px; letter-spacing: .3px; } .cab .onibus { height: 72px; }
-    main.wrap { flex: 1; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1.6fr) minmax(0, 1.05fr) minmax(0, .62fr); gap: 10px; padding-bottom: 14px !important; }
-    .filtros { margin: 0; padding: 7px 12px; } .campo { min-height: 42px; padding: 2px 12px; }
-    .kpis { margin: 0; } .kpi { padding: 8px 14px; } .kpi .v { font-size: 26px; } .kpi .ic { width: 34px; height: 34px; }
-    #cmp { display: none; }
-    .painel { padding: 10px 14px; }
-    .tit { margin-bottom: 6px; min-height: 24px; } .tit h2 { font-size: 15.5px; } .tit .sub { font-size: 11.5px; }
-    .abas button { min-height: 28px; padding: 3px 13px; }
-    .meio, .baixo { margin: 0; min-height: 0; }
-    .meio > section, .baixo > section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-    #mapa { height: auto; flex: 1; min-height: 0; }
-    .lado { min-height: 0; } .lado > section { min-height: 0; overflow: hidden; }
-    .rosca { grid-template-columns: 118px minmax(0, 1fr); gap: 12px; } .legd button { padding: 1px 6px; min-height: 0; font-size: 13px; }
-    .lado { grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
-    #set { gap: 0; } #set button { min-height: 0; padding: 2px 4px; gap: 2px 10px; } #set .b { height: 6px; } #set .n, #set .q, #set .p { font-size: 13.5px; }
-    #rk { flex: 1; min-height: 0; overflow: auto; gap: 0; }
-    #rk { justify-content: space-between; }
-    #rk button { min-height: 0; padding: 2px 4px; gap: 0 10px; line-height: 1.3; grid-template-columns: 26px minmax(0, 46%) minmax(0, 1fr) 42px; grid-template-areas: 'p n b q'; }
-    #rk .b { height: 6px; } #rk .n, #rk .q, #rk .p { font-size: 13.5px; }
-    .baixo .scroll { max-height: none !important; flex: 1; min-height: 0; }
-    td { padding: 5px 8px; } th { padding: 6px 8px; }
-    main > section.painel:last-of-type { margin-top: 0 !important; display: flex; flex-direction: column; min-height: 0; }
-    #evol { height: auto; flex: 1; min-height: 0; }
-  }
+  
   @media (min-width: 1500px) and (min-height: 820px) {
     .wrap { width: clamp(1180px, 62vw, 1500px); margin-left: auto; margin-right: auto; }
     .meio { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
-    .baixo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr); }
+    .baixo { grid-template-columns: minmax(0, 1fr); }
     table { font-size: 12.5px; } td, th { padding-left: 6px; padding-right: 6px; }
     .loc { max-width: 190px; }
   }
   /* telas mais baixas: cabeçalho, filtros e indicadores mais enxutos para sobrar altura aos gráficos */
-  @media (min-width: 1280px) and (min-height: 820px) and (max-height: 1000px) {
-    .cab { padding-top: 6px; padding-bottom: 4px; } .marca img { height: 36px; } .titulo h1 { font-size: 20px; } .titulo p { font-size: 12px; margin: 0; } .titulo .ic { width: 26px; height: 26px; } .cab .onibus { height: 54px; }
-    main.wrap { gap: 8px; padding-bottom: 10px !important; grid-template-rows: auto auto minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, .62fr); }
-    .filtros { padding: 5px 10px; } .campo { min-height: 36px; padding: 0 10px; } .campo label { font-size: 11.5px; } .campo select, .campo input { font-size: 13px; }
-    .kpi { padding: 5px 12px; } .kpi .v { font-size: 22px; } .kpi .r { font-size: 13px; } .kpi .ic { width: 30px; height: 30px; }
-    .painel { padding: 8px 12px; } .tit { margin-bottom: 4px; } .tit h2 { font-size: 14.5px; }
-    .rosca { grid-template-columns: 100px minmax(0, 1fr); } .legd button { font-size: 12.5px; padding: 0 6px; }
-    #set button { padding: 1px 4px; }
-    #rk .n, #rk .q, #rk .p { font-size: 12.5px; }
-    td { padding: 4px 6px; } th { padding: 4px 6px; }
-  }
+  
 </style>
 <style>
   /* ===== contraste reforçado: cartões mais escuros, bordas e textos mais claros ===== */
@@ -780,26 +806,12 @@ carregar();
   .tit h2 { text-shadow: 0 0 12px rgba(40, 215, 240, .45); }
   .rk .n, #rk .n { color: #fff; font-weight: 700; }
   .rk .q, #rk .q { color: #fff; }
-  th { background: rgba(20, 90, 150, .55) !important; color: #fff !important; }
+  th { background: #0D3560 !important; color: #fff !important; box-shadow: 0 1px 0 rgba(90, 215, 255, .35); }
   td { color: #F2F8FF; }
   .titulo h1 { text-shadow: 0 2px 14px rgba(0, 0, 0, .6), 0 0 18px rgba(40, 215, 240, .35); }
   .cab { padding-top: 12px !important; }
   /* coluna da direita: Ranking de Setores e Tipos de Eventos dividem a altura e nada fica cortado */
-  @media (min-width: 1280px) and (min-height: 820px) {
-    .lado { grid-template-rows: auto minmax(0, 1fr) !important; }
-    .lado > section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-    .lado .tit .dir { display: none; }
-    /* cada setor numa linha só: posição · nome · barra · total */
-    #set { display: flex; flex-direction: column; gap: 3px; }
-    #set button { min-height: 0; padding: 1px 4px !important; gap: 0 10px !important; line-height: 1.3; grid-template-columns: 26px minmax(0, 48%) minmax(0, 1fr) 48px !important; grid-template-areas: 'p n b q' !important; }
-    #set .b { height: 6px !important; } #set .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .lado > section:last-child .rosca { flex: 1; min-height: 0; grid-template-columns: minmax(84px, 34%) minmax(0, 1fr) !important; gap: 12px; align-items: center; }
-    .rosca svg { width: 100%; max-height: 100%; }
-    /* Top 10 numa linha: nome + km/l · barra · taxa (o setor fica no balão ao passar o mouse) */
-    #rk button { grid-template-columns: 24px minmax(0, 1fr) minmax(36px, 20%) 40px !important; }
-    #rk .n small { display: none; } #rk .kml { margin-left: 6px; }
-    .legd { gap: 0; overflow: hidden; } .legd button { padding: 1px 6px !important; min-height: 0; font-size: 12.5px !important; } .legd b { font-size: 12.5px; }
-  }
+  
 </style>
 </body>
 </html>
