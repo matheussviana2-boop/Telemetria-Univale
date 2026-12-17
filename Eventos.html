@@ -348,7 +348,10 @@ const CORES = ['#338ced', '#00a888', '#9887ef', '#e24d8b'], OUTROS = '#4A6573'; 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const KM_MIN_RANKING = 50;   // eventos a cada 100 km: só entra no ranking quem rodou pelo menos isso no período
-const EVENTOS_FORA = /NA CHUVA/;   // tipos que não entram no painel (a planilha continua guardando)
+const EVENTOS_FORA = /NA CHUVA/;
+// nomes usados no painel no lugar dos nomes do Brasilsat (filtros, listas, mapa e rankings)
+const NOMES_EVENTO = [[/^EXCESSO (DE )?RPM$/, 'FORA DA FAIXA VERDE'], [/^RPM CR[IÍ]TICO$/, 'EXCESSO DE ROTAÇÃO']];
+const nomeEvento = ev => { ev = String(ev || '').trim(); const r = NOMES_EVENTO.find(([re]) => re.test(semAcento(ev))); return r ? r[1] : ev; };   // tipos que não entram no painel (a planilha continua guardando)
 
 /* ============================ AUXILIARES ============================ */
 const $ = id => document.getElementById(id);
@@ -397,7 +400,7 @@ async function carregar() {
     const k = {}; j.campos.forEach((n, i) => { k[n] = i; });
     const g = (l, n) => k[n] == null ? '' : l[k[n]];
     L0 = j.linhas.map(l => {
-      const motorista = String(g(l, 'motorista') || '').trim(), evento = String(g(l, 'evento'));
+      const motorista = String(g(l, 'motorista') || '').trim(), evento = nomeEvento(g(l, 'evento'));
       return { dia: String(g(l, 'dia')).slice(0, 10), dh: String(g(l, 'data_hora')), hora: num(g(l, 'hora')), placa: g(l, 'placa'), frota: String(g(l, 'frota')), setor: g(l, 'setor') || 'Sem setor',
         motorista, ident: String(g(l, 'motorista_identificado')) === '1' && !!motorista, rfid: g(l, 'rfid'), evento, c: cat(evento)[0],
         vel: num(g(l, 'vel_max')), lim: num(g(l, 'limite')), rpm: num(g(l, 'rpm_max')) || null, local: g(l, 'origem'), lat: num(g(l, 'lat')), lng: num(g(l, 'lng')) };
@@ -850,7 +853,7 @@ carregar();
   .filtros { padding: 8px 10px; gap: 10px; margin-bottom: 10px; }
   .campo { min-height: 44px; padding: 4px 10px; } .campo label { font-size: 12px; }
   .kpis { gap: 10px; margin-bottom: 10px; }
-  .kpi { padding: 8px 12px; grid-template-columns: 40px auto minmax(0, 1fr); } .kpi .ic { width: 30px; height: 30px; } .kpi .r { font-size: 13px; } .kpi .v { font-size: 24px; line-height: 1.15; } .kpi .s { font-size: 11px; }
+  .kpi { padding: 8px 12px; grid-template-columns: 40px auto; grid-template-areas: 'i r' 'i v' 'i s'; justify-content: center; column-gap: 14px; } .kpi .d { display: none; } .kpi .ic { width: 30px; height: 30px; } .kpi .r { font-size: 13px; } .kpi .v { font-size: 24px; line-height: 1.15; } .kpi .s { font-size: 11px; }
   .painel { padding: 10px 14px; }
   .tit { margin-bottom: 6px; min-height: 24px; gap: 8px; } .tit h2 { font-size: 15.5px; } .tit > .ic { width: 19px; height: 19px; } .tit .dir { font-size: 12.5px; }
   .abas button { padding: 3px 11px; min-height: 26px; font-size: 12.5px; }
