@@ -17,7 +17,7 @@
    ============================================================================ */
 :root { color-scheme: dark; --bg: #03112B; --painel: #061C3F; --painel2: #0A2850; --borda: rgba(34,211,238,.32); --linha: #1A3A66; --grade: #112C55;
   --ink: #F3FBFD; --ink2: #B8CFE8; --ink3: #8AA6C6; --neon: #22D3EE; --ok: #22E584;
-  --seg: #FF4D5E; --perf: #F5B83D; --reinc: #FF9F43; --raio: 12px; }
+  --seg: #FF4D5E; --perf: #A78BFA; --reinc: #FF9F43; --raio: 12px; }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; color: var(--ink); font: 14px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; overflow-x: clip; }
 h1, h2 { margin: 0; }
@@ -266,7 +266,7 @@ button { cursor: pointer; }
   .set .b i { display: block; height: 100%; }
   .set .x { grid-area: x; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); }
   .set .x b { color: #fff; font-weight: 700; }
-  .set .x .sg { color: #FF8F99; } .set .x .pf { color: #F9CF74; }
+  .set .x .sg { color: #FF8F99; } .set .x .pf { color: #C4B5FD; }
 </style>
   <div class="linhaA">
     <section class="painel cTipos">
@@ -343,7 +343,7 @@ button { cursor: pointer; }
 const API_URL = 'https://script.google.com/macros/s/AKfycbxsbkvsaa6wZbSbPkrfMbpb_J8PraxEk1sS1kPPAY18PShvEthlo5oCmO6aJRObScJ_JQ/exec';
 
 // Categorias: SEGURANÇA = freada brusca, curva e desengrenado (inclusive "na chuva"); PERFORMANCE = todo o resto
-const CAT = [['seg', 'Segurança', '#FF4D5E', /FREADA BRUSCA|^CURVA|DESENGRENADO/], ['perf', 'Performance', '#F5B83D', /./]];
+const CAT = [['seg', 'Segurança', '#FF4D5E', /FREADA BRUSCA|^CURVA|DESENGRENADO/], ['perf', 'Performance', '#A78BFA', /./]]   // roxo: contrasta com o painel escuro e com o mapa claro/satélite;
 const CORES = ['#338ced', '#00a888', '#9887ef', '#e24d8b'], OUTROS = '#4A6573';   // rosca: paleta validada para daltonismo
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -560,7 +560,9 @@ function desenharMapa(lista, enquadrar) {
     $('legMapa').style.display = '';
     $('legMapa').innerHTML = 'Intensidade de eventos<i class="grad"></i><div class="ext"><span>Baixa</span><span>Alta</span></div>';
   } else {
-    p.forEach(l => clusters.addLayer(L.circleMarker([l.lat, l.lng], { cat: l.c, radius: 5, color: '#fff', weight: 1.2, fillColor: l.c === 'seg' ? '#FF4D5E' : '#F5B83D', fillOpacity: .95 })
+    // no mapa, tons mais fortes das mesmas cores (vermelho e roxo) com contorno que destaca do fundo: escuro no mapa de ruas, branco no satélite
+    const borda = fundo === 'sat' ? '#fff' : '#111827';
+    p.forEach(l => clusters.addLayer(L.circleMarker([l.lat, l.lng], { cat: l.c, radius: 6, color: borda, weight: 1.5, fillColor: l.c === 'seg' ? '#E11D48' : '#7C3AED', fillOpacity: .95 })
       .bindPopup(() => popupEvento(l))));
     clusters.addTo(mapa);
     $('legMapa').style.display = 'none';   // modo Pontos: sem legenda
@@ -568,9 +570,9 @@ function desenharMapa(lista, enquadrar) {
   const chave = [F.setor, F.frota, F.motorista, F.evento, F.cat].join('|');
   if ((enquadrar || chave !== chaveEnq) && p.length) { mapa.fitBounds(L.latLngBounds(p.map(l => [l.lat, l.lng])), { padding: [30, 30], maxZoom: 15 }); chaveEnq = chave; }
 }
-const popupEvento = l => '<b>' + esc(cap(l.evento)) + '</b> <span style="color:' + (l.c === 'seg' ? '#FF8F99' : '#F9CF74') + '">· ' + (l.c === 'seg' ? 'Segurança' : 'Performance') + '</span><br>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 19)) +
+const popupEvento = l => '<b>' + esc(cap(l.evento)) + '</b> <span style="color:' + (l.c === 'seg' ? '#FF8F99' : '#C4B5FD') + '">· ' + (l.c === 'seg' ? 'Segurança' : 'Performance') + '</span><br>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 19)) +
   '<br>Veículo ' + esc(l.frota) + ' · ' + esc(l.setor) + '<br>' + esc(l.ident ? l.motorista : 'Motorista não identificado') + (l.vel != null ? '<br>' + velTxt(l) : '') + (l.rpm ? ' · ' + fmt(l.rpm) + ' rpm' : '') + (l.local ? '<br>' + esc(l.local) : '');
-$('abasFundo').querySelectorAll('button').forEach(b => b.onclick = () => { $('abasFundo').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); trocarFundo(b.dataset.f); });
+$('abasFundo').querySelectorAll('button').forEach(b => b.onclick = () => { $('abasFundo').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); trocarFundo(b.dataset.f); if (modoMapa === 'pontos' && L0.length) desenharMapa(filtrar(), false); });
 $('abasMapa').querySelectorAll('button').forEach(b => b.onclick = () => { modoMapa = b.dataset.m; $('abasMapa').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); desenharMapa(filtrar(), false); });
 
 /* ============================ DESENHO ============================ */
