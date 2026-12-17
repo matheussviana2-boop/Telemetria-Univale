@@ -184,7 +184,7 @@ button { cursor: pointer; }
     <div class="painel kpi" style="--k:#22D3EE"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><div class="r">Total de eventos</div><div class="v" id="v1">—</div><div class="d" id="d1"></div><div class="s" id="s1"></div></div>
     <div class="painel kpi" style="--k:var(--seg)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="M12 8v5M12 16v.5"/></svg><div class="r">Eventos de segurança</div><div class="v" id="v2">—</div><div class="d" id="d2"></div><div class="s" id="s2"></div></div>
     <div class="painel kpi" style="--k:var(--perf)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg><div class="r">Eventos de performance</div><div class="v" id="v3">—</div><div class="d" id="d3"></div><div class="s" id="s3"></div></div>
-    <div class="painel kpi" style="--k:#22D3EE"><svg class="ic" viewBox="0 0 24 24"><path d="M5 17h14V8a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3Z"/><path d="M5 12h14M7 17v2.5M17 17v2.5"/></svg><div class="r" id="r4">Eventos por veículo</div><div class="v" id="v4">—</div><div class="d" id="d4"></div><div class="s" id="s4"></div></div>
+    <div class="painel kpi" style="--k:#22D3EE"><svg class="ic" viewBox="0 0 24 24"><path d="M4 19 9 5M20 19 15 5M12 6v2M12 11v2M12 16v2"/></svg><div class="r" id="r4">Eventos por veículo</div><div class="v" id="v4">—</div><div class="d" id="d4"></div><div class="s" id="s4"></div></div>
   </div>
   <p id="cmp"></p>
 
@@ -292,13 +292,13 @@ button { cursor: pointer; }
   .set .x .sg { color: #FF8F99; } .set .x .pf { color: #F9CF74; }
 </style>
   <section class="painel evolucao">
-    <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Evolução Diária</h2><div class="dir"><span id="legEvol">Total: <b id="totEvol">—</b></span><div class="abas" id="abasEvol"><button data-e="ev" class="on">Eventos</button><button data-e="ev100">Ev./100 km</button><button data-e="kml">km/l</button></div></div></div>
+    <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Evolução Diária</h2><div class="dir"><span id="legEvol">Total: <b id="totEvol">—</b></span><div class="abas" id="abasEvol"><button data-e="ev" class="on">Eventos</button><button data-e="ev100">Ev./100 km</button></div></div></div>
     <div id="evol"></div>
   </section>
   <div class="baixo">
     <section class="painel">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><h2>Ranking <small id="subRk" hidden></small></h2>
-        <div class="dir"><div class="abas" id="abasRk"><button data-r="mot" class="on">Motoristas</button><button data-r="vei">Veículos</button></div><div class="abas" id="abasOrd" title="Ordenar o Top 10 por"><button data-o="ev" class="on">Eventos</button><button data-o="ev100">Eventos/100 km</button><button data-o="kml">km/l</button></div></div></div>
+        <div class="dir"><div class="abas" id="abasRk"><button data-r="mot" class="on">Motoristas</button><button data-r="vei">Veículos</button></div><div class="abas" id="abasOrd" title="Ordenar o Top 10 por"><button data-o="ev" class="on">Eventos</button><button data-o="ev100">Eventos/100 km</button></div></div></div>
       <div class="duas">
         <div><h3 class="tr pior">10 piores</h3><div class="rk10" id="rk"></div></div>
         <div><h3 class="tr melhor">10 melhores</h3><div class="rk10" id="rkM"></div></div>
@@ -307,14 +307,14 @@ button { cursor: pointer; }
   </div>
 
 <style>
-  /* Top 10 em tabela: posição · nome · barra · eventos · km · eventos/100 km · km/l */
+  /* Top 10 em tabela: posição · nome · setor · eventos · km · eventos/100 km */
   .rk10 { display: flex; flex-direction: column; }
   .duas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .tr { margin: 2px 0 8px; font: 700 14.5px 'Exo 2', sans-serif; display: flex; align-items: center; gap: 8px; }
   .tr::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
   .tr.pior { color: #FF7A86; } .tr.melhor { color: #3EE89A; } .tr.unico { color: var(--neon); } .tr small { font: 500 12px 'Plus Jakarta Sans', sans-serif; color: var(--ink3); }
   @media (max-width: 1100px) { .duas { grid-template-columns: minmax(0, 1fr); } }
-  .rk10 .lin { display: grid; grid-template-columns: 36px minmax(0, 1.5fr) minmax(0, 1fr) 80px 90px 100px 150px; gap: 12px; align-items: center; padding: 7px 8px; border-radius: 8px; background: none; border: 0; text-align: left; color: inherit; width: 100%; }
+  .rk10 .lin { display: grid; grid-template-columns: 36px minmax(0, 1.6fr) minmax(0, 1fr) 90px 110px 120px; gap: 12px; align-items: center; padding: 7px 8px; border-radius: 8px; background: none; border: 0; text-align: left; color: inherit; width: 100%; }
   .rk10 button.lin { cursor: pointer; } .rk10 button.lin:hover, .rk10 button.lin.on { background: rgba(34,211,238,.1); }
   .rk10 button.lin + button.lin { border-top: 1px solid rgba(90,215,255,.1); }
   .rk10 .cab { font: 700 12px 'Exo 2', sans-serif; color: var(--ink2); text-transform: uppercase; letter-spacing: .4px; padding-top: 0; padding-bottom: 6px; border-bottom: 1px solid rgba(90,215,255,.25); }
@@ -328,9 +328,9 @@ button { cursor: pointer; }
   .rk10 .c { font: 600 14px 'Exo 2', sans-serif; text-align: right; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .rk10 .c.ord { color: #fff; font-weight: 700; font-size: 15px; }
   .rk10 .c em { font-style: normal; font-size: 12px; margin-left: 4px; }
-  @media (max-width: 900px) { .rk10 .lin { grid-template-columns: 26px minmax(0, 1fr) 56px 64px 100px; } .rk10 .km, .rk10 .st { display: none; } }
-  .rk .kml { font-style: normal; font-size: 11.5px; font-weight: 700; margin-left: 8px; white-space: nowrap; } .rk .kml.sem { color: var(--ink3); font-weight: 500; }
-  #legEvol { white-space: nowrap; } #abasEvol button { padding: 4px 12px; min-height: 28px; }
+  @media (max-width: 900px) { .rk10 .lin { grid-template-columns: 26px minmax(0, 1fr) 64px 90px; } .rk10 .km, .rk10 .st { display: none; } }
+  #legEvol { white-space: nowrap; display: inline-flex; align-items: center; gap: 14px; }
+  #legEvol .legMed { display: inline-flex; align-items: center; gap: 6px; color: #FFE3A0; font-weight: 600; } #legEvol .legMed i { width: 20px; border-top: 2px dashed #FFD166; } #abasEvol button { padding: 4px 12px; min-height: 28px; }
   #evol { height: 290px; flex: 1; }
 </style>
 </main>
@@ -349,11 +349,8 @@ const CAT = [['seg', 'Segurança', '#FF4D5E', /FREADA BRUSCA|^CURVA|DESENGRENADO
 const CORES = ['#338ced', '#00a888', '#9887ef', '#e24d8b'], OUTROS = '#4A6573';   // rosca: paleta validada para daltonismo
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-// Tipo do veículo pelo prefixo da frota (o km/l de cada veículo é comparado com a média do seu tipo).
-// Ajuste aqui se algum prefixo significar outra coisa. Código só com números = frota numérica.
-const TIPOS = { U: 'Urbano', F: 'Fretamento', V: 'Van', M: 'Micro' };
-const KM_MIN_RANKING = 50;
-const EVENTOS_FORA = /NA CHUVA/;   // tipos que não entram no painel (a planilha continua guardando)   // só entra no Top 10 quem rodou pelo menos isso no período
+const KM_MIN_RANKING = 50;   // eventos a cada 100 km: só entra no ranking quem rodou pelo menos isso no período
+const EVENTOS_FORA = /NA CHUVA/;   // tipos que não entram no painel (a planilha continua guardando)
 
 /* ============================ AUXILIARES ============================ */
 const $ = id => document.getElementById(id);
@@ -381,11 +378,9 @@ let L0 = [], DIAS = [], TODOS_DIAS = [], MOTORISTAS = [], temGps = false, modoMa
 const F = { setor: '', motorista: '', frota: '', evento: '', dia: '', cat: '' };   // dia: '' = acumulado · 'aaaa-mm' = mês · 'aaaa-mm-dd' = dia
 let DV = [], DM = [], MESES_BASE = [], modoEvol = 'ev';
 const naPer = (d, per) => !per || (per[0] === '@' ? per.indexOf(d) > 0 : per.length === 7 ? d.slice(0, 7) === per : d === per);   // '@d1,d2' = lista de dias
-const tipoDe = frota => { const p = (String(frota).match(/^[A-Z]+/) || [''])[0]; return TIPOS[p] || (p ? p : 'Frota numérica'); };
 const chaveNome = n => semAcento(String(n || '').replace(/\([^)]*\)/g, ' ')).replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
-// consumo: só conta o que tem leitura (km/l > 0); litros = km ÷ km/l de cada dia
-const consumo = X => { let km = 0, kmL = 0, lit = 0; X.forEach(o => { km += o.km; if (o.kml > 0) { kmL += o.km; lit += o.km / o.kml; } });
-  return { km, kmL, lit, kml: lit ? kmL / lit : null, cob: km ? kmL / km : 0 }; };
+// km rodados (relatório de desempenho do Brasilsat): base da taxa de eventos a cada 100 km
+const kmTotal = X => ({ km: X.reduce((t, o) => t + o.km, 0) });
 const nomeMes = per => MESES[+per.slice(5, 7) - 1] + '/' + per.slice(0, 4);
 
 /* ============================ CARGA DA API ============================ */
@@ -413,10 +408,9 @@ async function carregar() {
     TODOS_DIAS = (j.dias || []).map(d => d.dia).sort();
     const tab = b => !b || !b.campos ? [] : b.linhas.map(l => { const o = {}; b.campos.forEach((n, i) => { o[n] = l[i]; }); return o; });
     DV = tab(j.dv).map(o => ({ dia: String(o.dia).slice(0, 10), op: o.operacao || '', setor: o.setor || 'Sem setor', placa: String(o.placa || '').toUpperCase(), frota: String(o.frota || ''),
-      km: num(o.km) || 0, kml: num(o.consumo_kml) || 0, nota: num(o.desempenho_pct) })).filter(o => o.km > 0);
-    DV.forEach(o => { o.tipo = tipoDe(o.frota); });
+      km: num(o.km) || 0 })).filter(o => o.km > 0);
     DM = tab(j.dm).map(o => ({ dia: String(o.dia).slice(0, 10), op: o.operacao || '', nome: String(o.motorista || ''), chave: chaveNome(o.motorista),
-      km: num(o.km) || 0, kml: num(o.consumo_kml) || 0, nota: num(o.desempenho_pct) })).filter(o => o.km > 0);
+      km: num(o.km) || 0 })).filter(o => o.km > 0);
     DIAS = [...new Set(L0.map(l => l.dia))].sort();
     $('erro').style.display = 'none';
     MESES_BASE = [...new Set(DIAS.map(d => d.slice(0, 7)))];
@@ -571,7 +565,7 @@ const popupEvento = l => '<b>' + esc(cap(l.evento)) + '</b> <span style="color:'
 $('abasMapa').querySelectorAll('button').forEach(b => b.onclick = () => { modoMapa = b.dataset.m; $('abasMapa').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); desenharMapa(filtrar(), false); });
 
 /* ============================ DESENHO ============================ */
-// desempenho (km/consumo) dentro dos mesmos filtros do painel. Evento e categoria não mudam o km.
+// km rodados dentro dos mesmos filtros do painel. Evento e categoria não mudam o km.
 const motoristasDaFrota = (frota) => new Set(L0.filter(l => l.frota === frota && l.ident).map(l => chaveNome(l.motorista)));
 const placasDoMotorista = (m) => new Set(L0.filter(l => l.motorista === m).map(l => l.placa));
 function filtrarDV(per, ign) {
@@ -584,7 +578,7 @@ function filtrarDM(per, ign) {
   return DM.filter(o => naPer(o.dia, per) && (ign === 'setor' || !F.setor || setorMot.get(o.chave) === F.setor) && (!ms || ms.has(o.chave)) && (!cm || o.chave === cm));
 }
 // km do recorte atual: veículos (ou o motorista, se ele estiver filtrado)
-const kmDe = (per, ign) => F.motorista ? consumo(filtrarDM(per, ign)) : consumo(filtrarDV(per, ign));
+const kmDe = (per, ign) => F.motorista ? kmTotal(filtrarDM(per, ign)) : kmTotal(filtrarDV(per, ign));
 const temDesemp = () => DV.length > 0;
 const perAnterior = per => { if (!per) return null; if (per.length === 7) { const i = MESES_BASE.indexOf(per); return i > 0 ? MESES_BASE[i - 1] : null; } const i = DIAS.indexOf(per); return i > 0 ? DIAS[i - 1] : null; };
 
@@ -607,14 +601,13 @@ function render(enquadrar) {
   const m = (X, per) => { const sg = X.filter(l => l.c === 'seg').length, c = temDesemp() ? kmPer(per) : null;
     return { n: X.length, sg, pf: X.length - sg, c, ev100: c && c.km ? 100 * X.length / c.km : null }; };
   const t = m(L, F.dia), a = m(A, perA), b = B ? m(B, perB) : null;
-  $('v1').textContent = fmt(t.n); $('s1').textContent = t.ev100 != null ? f1(t.ev100) + ' a cada 100 km' : (b ? 'vs período anterior' : 'no período');
+  $('v1').textContent = fmt(t.n); $('s1').textContent = 'no período';
   $('v2').textContent = fmt(t.sg); $('s2').textContent = ''; $('s2').parentNode.title = pct(t.sg, t.n) + ' do total';
   $('v3').textContent = fmt(t.pf); $('s3').textContent = ''; $('s3').parentNode.title = pct(t.pf, t.n) + ' do total';
   if (temDesemp()) {
-    $('r4').textContent = 'Consumo médio';
-    $('v4').innerHTML = t.c.kml ? f2(t.c.kml) + ' <small>km/l</small>' : '—';
-    $('s4').textContent = fmt(Math.round(t.c.km)) + ' km rodados'; $('s4').parentNode.title = 'Consumo calculado com ' + fmt(Math.round(t.c.kmL)) + ' km que têm leitura (' + Math.round(100 * t.c.cob) + '% dos km)';
-    delta($('d4'), a.c.kml, b && b.c.kml, true);
+    $('r4').textContent = 'Eventos a cada 100 km';
+    $('v4').textContent = t.ev100 != null ? f1(t.ev100) : '—';
+    $('s4').textContent = t.c.km ? fmt(Math.round(t.c.km)) + ' km rodados' : 'sem km rodado no período'; $('d4').innerHTML = '';
   } else {
     const v = new Set(L.map(l => l.frota)).size; $('r4').textContent = 'Eventos por veículo'; $('v4').textContent = v ? f2(L.length / v) : '—'; $('s4').textContent = fmt(v) + ' veículos'; $('d4').innerHTML = '';
   }
@@ -651,22 +644,20 @@ function evolucao() {
   const mesV = F.dia && MESES_BASE.length > 1 ? F.dia.slice(0, 7) : '', DV_ = mesV ? DIAS.filter(d => d.slice(0, 7) === mesV) : DIAS;
   const Ld = filtrar('dia'), c = new Map(contar(Ld, l => l.dia));
   const kmDia = d => kmDe(d, 'dia');
-  const v = DV_.map(d => modoEvol === 'ev' ? (c.get(d) || 0) : modoEvol === 'ev100' ? (k => k.km ? 100 * (c.get(d) || 0) / k.km : null)(kmDia(d)) : kmDia(d).kml);
-  const fmtV = modoEvol === 'ev' ? fmt : modoEvol === 'ev100' ? f1 : f2;
-  const tot = modoEvol === 'ev' ? fmt(v.reduce((s, x) => s + (x || 0), 0)) + ' eventos' : (k => modoEvol === 'ev100' ? (k.km ? f1(100 * Ld.filter(l => DV_.includes(l.dia)).length / k.km) + ' a cada 100 km' : '—') : (k.kml ? f2(k.kml) + ' km/l' : 'sem leitura'))(kmDe(mesV || ''));
-  $('legEvol').innerHTML = (modoEvol === 'ev' ? 'Total: ' : 'Período: ') + '<b id="totEvol">' + tot + '</b>'; $('legEvol').title = 'Clique num dia para filtrar';
+  const v = DV_.map(d => modoEvol === 'ev' ? (c.get(d) || 0) : (k => k.km ? 100 * (c.get(d) || 0) / k.km : null)(kmDia(d)));
+  const fmtV = modoEvol === 'ev' ? fmt : f1;
+  // média acumulada do período mostrado: eventos por dia · ou eventos a cada 100 km de todo o período
+  const totEv = v.reduce((s, x) => s + (x || 0), 0), kmP = modoEvol === 'ev100' ? kmDe(mesV || '').km : 0;
+  const media = modoEvol === 'ev' ? (v.length ? totEv / v.length : null) : (kmP ? 100 * Ld.filter(l => DV_.includes(l.dia)).length / kmP : null);
+  const tot = modoEvol === 'ev' ? fmt(totEv) + ' eventos' : (media != null ? f1(media) + ' a cada 100 km' : '—');
+  $('legEvol').innerHTML = (modoEvol === 'ev' ? 'Total: <b id="totEvol">' + tot + '</b>' : '') + (media != null ? '<span class="legMed"><i></i>Média ' + (modoEvol === 'ev' ? f1(media) + '/dia' : f1(media) + ' a cada 100 km') + '</span>' : modoEvol === 'ev' ? '' : 'sem km rodado'); $('legEvol').title = 'Clique num dia para filtrar';
   const DIAS_V = DV_;
   const W = ev.clientWidth, H = ev.clientHeight; if (!W || !v.length) { ev.innerHTML = ''; return; }
   const m = { l: 44, r: 22, t: 30, b: 44 }, vv = v.filter(x => x != null); let mx = Math.max(modoEvol === 'ev' ? 10 : 0.5, ...vv) * 1.15;
   // cada dia ocupa uma faixa e o ponto fica no meio dela (nada encosta nas bordas)
   let lo = 0; const larg = (W - m.l - m.r) / v.length, x = i => m.l + larg * (i + .5), y = n => H - m.b - (H - m.t - m.b) * (n - lo) / (mx - lo);
   const linhas = Math.max(2, Math.min(5, Math.floor((H - m.t - m.b) / 26))), passo = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 250, 500, 1000, 2000].find(p => mx / p <= linhas) || 5000;
-  // consumo: eixo começa perto do menor valor (senão a linha fica achatada); eventos e taxa: começam no zero
-  let passoE = passo;
-  if (modoEvol === 'kml' && vv.length) { const mn = Math.min(...vv), mxv = Math.max(...vv), nl = Math.max(1, Math.min(4, Math.floor((H - m.t - m.b) / 24)));
-    const faixa = Math.max((mxv - mn) * 1.6, mxv * .1);
-    passoE = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20].find(p => faixa / p <= nl) || 50;
-    lo = Math.max(0, Math.floor((mn - (mxv - mn) * .3) / passoE) * passoE); mx = Math.max(lo + passoE * nl, mxv + (mxv - mn) * .25); }
+  const passoE = passo;
   const cada = Math.max(1, Math.ceil(52 / larg)), comValor = larg >= 30;
   let s = '<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22D3EE" stop-opacity=".4"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient></defs>';
   for (let gq = lo; gq <= mx + 1e-9; gq += passoE) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(gq) + '" y2="' + y(gq) + '" stroke="#16345E"/><text x="' + (m.l - 8) + '" y="' + (y(gq) + 4) + '" text-anchor="end" fill="#A3C1CC" font-size="11">' + (passoE < 0.1 ? f2(gq) : passoE < 1 ? f1(gq) : fmt(gq)) + '</text>';
@@ -676,13 +667,15 @@ function evolucao() {
   const trechos = []; v.forEach((n, i) => { if (n == null) return; const t = trechos[trechos.length - 1]; if (t && t[t.length - 1] === i - 1) t.push(i); else trechos.push([i]); });
   trechos.forEach(t => { const pts = t.map(i => x(i) + ',' + y(v[i])).join(' ');
     s += '<polygon points="' + x(t[0]) + ',' + y(lo) + ' ' + pts + ' ' + x(t[t.length - 1]) + ',' + y(lo) + '" fill="url(#ga)"/><polyline points="' + pts + '" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #22D3EE)"/>'; });
+  // média acumulada: linha tracejada atravessando o gráfico
+  if (media != null) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(media) + '" y2="' + y(media) + '" stroke="#FFD166" stroke-width="1.6" stroke-dasharray="7 5" opacity=".9" pointer-events="none"><title>Média do período: ' + f1(media) + (modoEvol === 'ev' ? ' eventos por dia' : ' a cada 100 km') + '</title></line>';
   const sel = F.dia ? DIAS_V.indexOf(F.dia) : -1;
   v.forEach((n, i) => {
     const on = i === sel, semKm = n == null; if (semKm) n = lo;
     s += '<g class="pt" data-d="' + DIAS_V[i] + '" style="cursor:pointer"><rect x="' + (x(i) - larg / 2) + '" y="' + m.t + '" width="' + larg + '" height="' + (H - m.t - m.b + 30) + '" fill="' + (on ? 'rgba(34,211,238,.12)' : 'transparent') + '"/>' +
-      (semKm ? '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="4" fill="none" stroke="#6F8AA8" stroke-width="1.5" stroke-dasharray="2 2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': sem km rodado (' + (modoEvol === 'kml' ? 'ou sem leitura de consumo' : 'não rodou') + ')</title></g>'
-        : '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (on ? 6 : 4) + '" fill="' + (on ? '#fff' : '#22D3EE') + '" stroke="#061C3F" stroke-width="2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': ' + fmtV(n) + (modoEvol === 'ev' ? ' eventos' : modoEvol === 'ev100' ? ' a cada 100 km' : ' km/l') + '</title></g>');
-    if (comValor || on) s += '<text x="' + x(i) + '" y="' + (y(n) - 11) + '" text-anchor="middle" fill="' + (semKm ? '#6F8AA8' : on ? '#fff' : '#DCEEF3') + '" font-size="' + (on ? 13 : 11.5) + '" font-weight="700" pointer-events="none">' + (semKm ? '—' : fmtV(n)) + '</text>';
+      (semKm ? '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="4" fill="none" stroke="#6F8AA8" stroke-width="1.5" stroke-dasharray="2 2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': sem km rodado</title></g>'
+        : '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (on ? 6 : 4) + '" fill="' + (on ? '#fff' : '#22D3EE') + '" stroke="#061C3F" stroke-width="2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': ' + fmtV(n) + (modoEvol === 'ev' ? ' eventos' : ' a cada 100 km') + '</title></g>');
+    if (comValor || on) s += '<text x="' + x(i) + '" y="' + (y(n) - 11) + '" text-anchor="middle" fill="' + (semKm ? '#6F8AA8' : on ? '#fff' : '#DCEEF3') + '" font-size="' + (on ? 13 : 11.5) + '" font-weight="700" stroke="#041833" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke" pointer-events="none">' + (semKm ? '—' : fmtV(n)) + '</text>';
     if (i % cada === 0 || on) s += '<text x="' + x(i) + '" y="' + (H - m.b + 18) + '" text-anchor="middle" fill="' + (on ? '#fff' : '#B8CFE8') + '" font-size="11.5" font-weight="600" pointer-events="none">' + dBr(DIAS_V[i]) + '</text>' +
       '<text x="' + x(i) + '" y="' + (H - m.b + 33) + '" text-anchor="middle" fill="#8AA6C6" font-size="10.5" pointer-events="none">' + sem(DIAS_V[i]) + '</text>';
   });
@@ -692,8 +685,7 @@ function evolucao() {
 new ResizeObserver(() => { if (L0.length) evolucao(); }).observe(ev);
 $('abasEvol').querySelectorAll('button').forEach(b => b.onclick = () => { modoEvol = b.dataset.e; $('abasEvol').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); evolucao(); });
 
-// Top 10 de motoristas ou veículos, ordenado por: eventos · eventos a cada 100 km (mín. KM_MIN_RANKING km) · km/l (piores em relação à média)
-// km/l: veículo comparado à média do seu tipo; motorista comparado à média da operação. Sem leitura de consumo não entra no km/l.
+// Top 10 de motoristas ou veículos, ordenado por: eventos · eventos a cada 100 km (mín. KM_MIN_RANKING km)
 let modoOrd = 'ev';
 function ranking(L) {
   const temD = temDesemp(), campo = modoRk === 'mot' ? 'motorista' : 'frota';
@@ -704,45 +696,34 @@ function ranking(L) {
   if (modoRk === 'mot') {
     const Lm = L.filter(l => l.ident), s = setorDe(Lm, l => l.motorista), base = new Map();
     contar(Lm, l => l.motorista).forEach(([k, n]) => base.set(chaveNome(k), { k, n }));
-    const por = temD ? agrupa(filtrarDM(F.dia), o => o.chave) : new Map(), opDe = new Map(), refOp = new Map();
-    if (temD) {
-      por.forEach((X, ck) => { opDe.set(ck, [...agrupa(X, x => x.op)].sort((a, b) => consumo(b[1]).km - consumo(a[1]).km)[0][0]); });
-      agrupa(filtrarDM(F.dia, 'motorista'), o => o.op).forEach((X, op) => refOp.set(op, consumo(X).kml));
-    }
-    base.forEach(({ k, n }, ck) => { const X = por.get(ck), c = X ? consumo(X) : null, op = opDe.get(ck);
-      itens.push({ k, nome: nomeCompleto(k), sub: s(k) || (op ? op : ''), full: k, n, c, ref: refOp.get(op), nomeRef: 'média da operação ' + (op || '') }); });
+    const por = temD ? agrupa(filtrarDM(F.dia), o => o.chave) : new Map(), opDe = new Map();
+    por.forEach((X, ck) => { opDe.set(ck, [...agrupa(X, x => x.op)].sort((a, b) => kmTotal(b[1]).km - kmTotal(a[1]).km)[0][0]); });
+    base.forEach(({ k, n }, ck) => { const X = por.get(ck), c = X ? kmTotal(X) : null, op = opDe.get(ck);
+      itens.push({ k, nome: nomeCompleto(k), sub: s(k) || (op ? op : ''), full: k, n, c }); });
   } else {
     const s = setorDe(L, l => l.frota), pl = {}, base = new Map();
     L.forEach(l => { pl[l.frota] = String(l.placa || '').toUpperCase(); });
     contar(L, l => l.frota).forEach(([k, n]) => base.set(k, n));
-    const dv = temD ? filtrarDV(F.dia) : [], por = agrupa(dv, o => o.placa), refTipo = new Map(), frotaDe = new Map();
-    if (temD) {
-      dv.forEach(o => frotaDe.set(o.placa, o.frota));
-      agrupa(filtrarDV(F.dia, 'frota'), o => o.tipo).forEach((X, t) => refTipo.set(t, consumo(X).kml));
-    }
-    base.forEach((n, k) => { const X = por.get(pl[k]), c = X ? consumo(X) : null, tipo = X ? X[0].tipo : tipoDe(k), sub = s(k) || (X ? X[0].setor : '');
-      itens.push({ k, nome: k + (pl[k] ? ' · ' + pl[k] : ''), sub: sub + (temD ? ' · ' + tipo : ''), full: k + (pl[k] ? ' · ' + pl[k] : ''), n, c, ref: refTipo.get(tipo), nomeRef: 'média do tipo ' + tipo }); });
+    const por = agrupa(temD ? filtrarDV(F.dia) : [], o => o.placa);
+    base.forEach((n, k) => { const X = por.get(pl[k]), c = X ? kmTotal(X) : null, sub = s(k) || (X ? X[0].setor : '');
+      itens.push({ k, nome: k + (pl[k] ? ' · ' + pl[k] : ''), sub, full: k + (pl[k] ? ' · ' + pl[k] : ''), n, c }); });
   }
-  itens.forEach(it => { it.km = it.c ? it.c.km : null; it.ev100 = it.c && it.c.km >= KM_MIN_RANKING ? 100 * it.n / it.c.km : null;
-    it.kml = it.c ? it.c.kml : null; it.dev = it.kml && it.ref ? 100 * (it.kml / it.ref - 1) : null; });
+  itens.forEach(it => { it.km = it.c ? it.c.km : null; it.ev100 = it.c && it.c.km >= KM_MIN_RANKING ? 100 * it.n / it.c.km : null; });
   const ord = temD ? modoOrd : 'ev';
-  // piores: mais eventos / maior taxa / km/l mais abaixo da média · melhores: o contrário (só quem rodou o mínimo de km)
+  // piores: mais eventos / maior taxa · melhores: o contrário (só quem rodou o mínimo de km)
   const rodou = i => !temD || (i.km != null && i.km >= KM_MIN_RANKING);
   const lista = ord === 'ev' ? itens.filter(i => i.n > 0).sort((a, b) => b.n - a.n)
-    : ord === 'ev100' ? itens.filter(i => i.ev100 != null).sort((a, b) => b.ev100 - a.ev100)
-    : itens.filter(i => i.kml && i.km >= KM_MIN_RANKING).sort((a, b) => a.kml - b.kml);
+    : itens.filter(i => i.ev100 != null).sort((a, b) => b.ev100 - a.ev100);
   const melhores = ord === 'ev' ? itens.filter(i => i.n > 0 && rodou(i)).sort((a, b) => a.n - b.n || (b.km || 0) - (a.km || 0))
-    : ord === 'ev100' ? itens.filter(i => i.ev100 != null).sort((a, b) => a.ev100 - b.ev100 || b.km - a.km)
-    : itens.filter(i => i.kml && i.km >= KM_MIN_RANKING).sort((a, b) => b.kml - a.kml);
+    : itens.filter(i => i.ev100 != null).sort((a, b) => a.ev100 - b.ev100 || b.km - a.km);
   $('abasOrd').style.display = temD ? '' : 'none';
-  $('subRk').textContent = ord === 'ev' ? 'por quantidade de eventos' : ord === 'ev100' ? 'eventos a cada 100 km · mín. ' + KM_MIN_RANKING + ' km' : 'consumo médio (km/l) · mín. ' + KM_MIN_RANKING + ' km';
-  const kmlCel = it => !it.c ? '—' : !it.kml ? '<span style="color:var(--ink3)">sem leitura</span>' : f2(it.kml);
+  $('subRk').textContent = ord === 'ev' ? 'por quantidade de eventos' : 'eventos a cada 100 km · mín. ' + KM_MIN_RANKING + ' km';
   const oc = o => ord === o ? ' ord' : '';
-  const cab = '<div class="lin cab"><span>#</span><span>' + (modoRk === 'mot' ? 'Motorista' : 'Veículo') + '</span><span class="st">Setor</span><span class="ev' + oc('ev') + '">Eventos</span>' + (temD ? '<span class="km">km</span><span class="' + oc('ev100') + '">Ev./100 km</span><span class="' + oc('kml') + '">km/l</span>' : '') + '</div>';
+  const cab = '<div class="lin cab"><span>#</span><span>' + (modoRk === 'mot' ? 'Motorista' : 'Veículo') + '</span><span class="st">Setor</span><span class="ev' + oc('ev') + '">Eventos</span>' + (temD ? '<span class="km">km</span><span class="' + oc('ev100') + '">Ev./100 km</span>' : '') + '</div>';
   const linhas = vis => vis.map((it, i) => '<button class="lin' + (F[campo] === it.k ? ' on' : '') + '" data-k="' + esc(it.k) + '" title="' + esc(it.full + (it.sub ? ' · ' + it.sub : '') + '') + '">' +
     '<span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(it.nome) + '</span><span class="st">' + esc(it.sub) + '</span>' +
     '<span class="c ev' + oc('ev') + '">' + fmt(it.n) + '</span>' +
-    (temD ? '<span class="c km">' + (it.km == null ? '—' : fmt(Math.round(it.km))) + '</span><span class="c' + oc('ev100') + '">' + (it.ev100 == null ? '—' : f1(it.ev100)) + '</span><span class="c' + oc('kml') + '">' + kmlCel(it) + '</span>' : '') +
+    (temD ? '<span class="c km">' + (it.km == null ? '—' : fmt(Math.round(it.km))) + '</span><span class="c' + oc('ev100') + '">' + (it.ev100 == null ? '—' : f1(it.ev100)) + '</span>' : '') +
     '</button>').join('') || '<div class="vazio">Sem dados com esses filtros.</div>';
   // sem desempenho não há como saber quem rodou: "melhores" por eventos ficaria sem sentido
   // ninguém aparece nas duas listas: com menos de 20 no filtro, metade vai para cada lado; com um só não há comparação
@@ -785,7 +766,7 @@ function setores() {
   const Ls = filtrar('setor'), tot = Ls.length, kmS = new Map();
   if (temDesemp()) filtrarDV(F.dia, 'setor').forEach(o => kmS.set(o.setor, (kmS.get(o.setor) || 0) + o.km));
   // com motorista filtrado valem os km dele (os mesmos do indicador do topo); se ele atuou em mais de um setor não dá para separar, e fica por quantidade
-  if (F.motorista) { const ss = [...new Set(Ls.map(l => l.setor))], k = consumo(filtrarDM(F.dia, 'setor')).km; kmS.clear(); if (ss.length === 1 && k) kmS.set(ss[0], k); }
+  if (F.motorista) { const ss = [...new Set(Ls.map(l => l.setor))], k = kmTotal(filtrarDM(F.dia, 'setor')).km; kmS.clear(); if (ss.length === 1 && k) kmS.set(ss[0], k); }
   const lst = contar(Ls, l => l.setor).map(([st, n]) => ({ st, n, km: kmS.get(st) || 0, tx: kmS.get(st) ? 100 * n / kmS.get(st) : null }));
   // setor que rodou e não teve nenhum evento também entra, com taxa zero
   if (!F.motorista) { const tem = new Set(lst.map(o => o.st)), base = new Set(L0.map(l => l.setor)); kmS.forEach((km, st) => { if (!tem.has(st) && base.has(st)) lst.push({ st, n: 0, km, tx: 0 }); }); }
