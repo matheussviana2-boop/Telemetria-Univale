@@ -276,7 +276,7 @@ button { cursor: pointer; }
     <section class="painel cMapa">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
         <h2>Mapa de Calor de Eventos</h2><div class="sub" id="subMapa" hidden></div>
-        <div class="dir"><div class="abas" id="abasMapa"><button data-m="calor" class="on">Calor</button><button data-m="pontos">Pontos</button></div></div></div>
+        <div class="dir"><div class="abas" id="abasFundo" title="Fundo do mapa"><button data-f="ruas" class="on">Ruas</button><button data-f="sat">Satélite</button></div><div class="abas" id="abasMapa"><button data-m="calor" class="on">Calor</button><button data-m="pontos">Pontos</button></div></div></div>
       <div id="mapa"><div class="leg-mapa" id="legMapa"></div><div class="aviso-mapa" id="avisoMapa"></div></div>
     </section>
     <section class="painel cHora">
@@ -373,6 +373,8 @@ const lugar = s => String(s || '').replace(/^[\d.,]+\s*m\s*de\s*/i, '').trim(); 
 
 /* ============================ ESTADO ============================ */
 let L0 = [], DIAS = [], TODOS_DIAS = [], MOTORISTAS = [], temGps = false, modoMapa = 'calor', modoRk = 'mot', rkTodos = false;
+const NI = '#NI';   // filtro especial: eventos sem motorista identificado
+const rotMot = () => F.motorista === NI ? 'Motorista não identificado' : F.motorista;
 const F = { setor: '', motorista: '', frota: '', evento: '', dia: '', cat: '' };   // dia: '' = acumulado · 'aaaa-mm' = mês · 'aaaa-mm-dd' = dia
 let DV = [], DM = [], MESES_BASE = [], modoEvol = 'ev';
 const naPer = (d, per) => !per || (per[0] === '@' ? per.indexOf(d) > 0 : per.length === 7 ? d.slice(0, 7) === per : d === per);   // '@d1,d2' = lista de dias
@@ -448,10 +450,10 @@ function atualizarListas() {
 /* ============================ FILTROS ============================ */
 // filtrar('x') ignora o filtro x (usado para montar listas e rankings daquela própria dimensão)
 const filtrar = (ign) => L0.filter(l => (ign === 'dia' || naPer(l.dia, F.dia)) && (ign === 'setor' || !F.setor || l.setor === F.setor) && (ign === 'frota' || !F.frota || l.frota === F.frota) &&
-  (ign === 'evento' || !F.evento || l.evento === F.evento) && (ign === 'motorista' || !F.motorista || l.motorista === F.motorista) && (ign === 'cat' || !F.cat || l.c === F.cat));
+  (ign === 'evento' || !F.evento || l.evento === F.evento) && (ign === 'motorista' || !F.motorista || (F.motorista === NI ? !l.ident : l.motorista === F.motorista)) && (ign === 'cat' || !F.cat || l.c === F.cat));
 const rotuloPer = () => !F.dia ? 'Acumulado' + (DIAS.length ? ' · ' + dBr(DIAS[0]) + ' a ' + dBr(DIAS[DIAS.length - 1]) : '')
   : F.dia.length === 7 ? 'Mês: ' + nomeMes(F.dia) : sem(F.dia) + ', ' + dBr(F.dia) + '/' + F.dia.slice(0, 4);
-const sincronizar = () => { $('fSet').value = F.setor; $('fMot').value = F.motorista; $('fPer').value = F.dia; $('bPer').textContent = rotuloPer(); atualizarListas(); };
+const sincronizar = () => { $('fSet').value = F.setor; $('fMot').value = rotMot(); $('fPer').value = F.dia; $('bPer').textContent = rotuloPer(); atualizarListas(); };
 
 /* ---------- calendário do período: acumulado, meses e dias com dados ---------- */
 const cal = $('cal'); let mesCal = '';
@@ -506,7 +508,7 @@ function mostrarSug() {
 function escolherMot(m) { iMot.value = m; fecharSug(); F.motorista = m; render(); }
 iMot.addEventListener('input', () => { foco = -1; if (!iMot.value.trim() && F.motorista) { F.motorista = ''; render(); } mostrarSug(); });
 // ao sair do campo: se o texto não for um motorista escolhido, volta ao filtro atual
-iMot.addEventListener('blur', () => setTimeout(() => { fecharSug(); if (iMot.value.trim().toUpperCase() !== F.motorista) iMot.value = F.motorista; }, 150));
+iMot.addEventListener('blur', () => setTimeout(() => { fecharSug(); if (iMot.value.trim().toUpperCase() !== F.motorista) iMot.value = rotMot(); }, 150));
 iMot.addEventListener('keydown', ev => {
   if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { if (!sugs.length) return; ev.preventDefault(); foco = (foco + (ev.key === 'ArrowDown' ? 1 : -1) + sugs.length) % sugs.length; mostrarSug(); }
   else if (ev.key === 'Enter') { ev.preventDefault(); if (sMot.classList.contains('on') && sugs.length) escolherMot(sugs[foco >= 0 ? foco : 0][0]); }
@@ -518,13 +520,26 @@ window.addEventListener('resize', fecharSug);
 /* ============================ MAPA ============================ */
 const mapa = L.map('mapa', { preferCanvas: true }).setView([-19.47, -42.54], 11);
 // mapa de ruas escuro da Esri (gratuito, sem chave); se falhar, troca sozinho para o OpenStreetMap escurecido
-const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
-const base = L.tileLayer(ESRI + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: 'Mapa &copy; Esri, HERE, Garmin, &copy; OpenStreetMap' }).addTo(mapa);
-const rotulos = L.tileLayer(ESRI + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, pane: 'shadowPane' }).addTo(mapa);
-let falhas = 0, carregou = false;
-base.on('tileload', () => { carregou = true; });
-base.on('tileerror', () => { if (carregou || ++falhas < 4) return; mapa.removeLayer(base); mapa.removeLayer(rotulos);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-escuro', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa); });
+// fundo do mapa: Ruas (claro, com nome das ruas) ou Satélite (imagem com ruas e lugares por cima) · Esri, gratuito e sem chave
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const ATR_RUA = 'Mapa &copy; Esri, HERE, Garmin, &copy; OpenStreetMap', ATR_SAT = 'Imagens &copy; Esri, Maxar, Earthstar Geographics';
+const FUNDOS = {
+  ruas: () => [L.tileLayer(ESRI + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: ATR_RUA })],
+  sat: () => [L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: ATR_SAT }),
+    L.tileLayer(ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, pane: 'shadowPane' }),
+    L.tileLayer(ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, pane: 'shadowPane' })]
+};
+let fundo = 'ruas', camadas = [];
+function trocarFundo(f) {
+  fundo = f; camadas.forEach(c => mapa.removeLayer(c)); camadas = FUNDOS[f]().map(c => c.addTo(mapa));
+  // se o mapa de ruas da Esri não carregar, usa o OpenStreetMap (também claro e com nome das ruas)
+  if (f === 'ruas') { let falhas = 0, ok = false; const c = camadas[0];
+    c.on('tileload', () => { ok = true; });
+    c.on('tileerror', () => { if (ok || ++falhas < 4 || fundo !== 'ruas' || !mapa.hasLayer(c)) return; mapa.removeLayer(c);
+      camadas = [L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa)]; }); }
+  $('mapa').classList.toggle('sat', f === 'sat');
+}
+trocarFundo('ruas');
 // a camada de calor fica sempre no mapa (tirar e recolocar causa erro no leaflet.heat); no modo Pontos ela só fica vazia
 const calor = L.heatLayer([], { radius: 20, blur: 18, minOpacity: .3, maxZoom: 15, gradient: { .2: '#22c55e', .5: '#facc15', .75: '#f97316', 1: '#ef4444' } }).addTo(mapa);
 // aba Pontos: cada evento é um pontinho no mapa (sem agrupar), na cor da categoria
@@ -545,7 +560,7 @@ function desenharMapa(lista, enquadrar) {
     $('legMapa').style.display = '';
     $('legMapa').innerHTML = 'Intensidade de eventos<i class="grad"></i><div class="ext"><span>Baixa</span><span>Alta</span></div>';
   } else {
-    p.forEach(l => clusters.addLayer(L.circleMarker([l.lat, l.lng], { cat: l.c, radius: 4.5, color: '#04122E', weight: 1, fillColor: l.c === 'seg' ? '#FF4D5E' : '#F5B83D', fillOpacity: .95 })
+    p.forEach(l => clusters.addLayer(L.circleMarker([l.lat, l.lng], { cat: l.c, radius: 5, color: '#fff', weight: 1.2, fillColor: l.c === 'seg' ? '#FF4D5E' : '#F5B83D', fillOpacity: .95 })
       .bindPopup(() => popupEvento(l))));
     clusters.addTo(mapa);
     $('legMapa').style.display = 'none';   // modo Pontos: sem legenda
@@ -555,12 +570,13 @@ function desenharMapa(lista, enquadrar) {
 }
 const popupEvento = l => '<b>' + esc(cap(l.evento)) + '</b> <span style="color:' + (l.c === 'seg' ? '#FF8F99' : '#F9CF74') + '">· ' + (l.c === 'seg' ? 'Segurança' : 'Performance') + '</span><br>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 19)) +
   '<br>Veículo ' + esc(l.frota) + ' · ' + esc(l.setor) + '<br>' + esc(l.ident ? l.motorista : 'Motorista não identificado') + (l.vel != null ? '<br>' + velTxt(l) : '') + (l.rpm ? ' · ' + fmt(l.rpm) + ' rpm' : '') + (l.local ? '<br>' + esc(l.local) : '');
+$('abasFundo').querySelectorAll('button').forEach(b => b.onclick = () => { $('abasFundo').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); trocarFundo(b.dataset.f); });
 $('abasMapa').querySelectorAll('button').forEach(b => b.onclick = () => { modoMapa = b.dataset.m; $('abasMapa').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); desenharMapa(filtrar(), false); });
 
 /* ============================ DESENHO ============================ */
 // km rodados dentro dos mesmos filtros do painel. Evento e categoria não mudam o km.
 const motoristasDaFrota = (frota) => new Set(L0.filter(l => l.frota === frota && l.ident).map(l => chaveNome(l.motorista)));
-const placasDoMotorista = (m) => new Set(L0.filter(l => l.motorista === m).map(l => l.placa));
+const placasDoMotorista = (m) => new Set(L0.filter(l => m === NI ? !l.ident && (!F.setor || l.setor === F.setor) : l.motorista === m).map(l => l.placa));
 function filtrarDV(per, ign) {
   const pl = F.motorista && ign !== 'motorista' ? placasDoMotorista(F.motorista) : null;
   return DV.filter(o => naPer(o.dia, per) && (ign === 'setor' || !F.setor || o.setor === F.setor) && (ign === 'frota' || !F.frota || o.frota === F.frota) && (!pl || pl.has(o.placa)));
@@ -571,7 +587,8 @@ function filtrarDM(per, ign) {
   return DM.filter(o => naPer(o.dia, per) && (ign === 'setor' || !F.setor || setorMot.get(o.chave) === F.setor) && (!ms || ms.has(o.chave)) && (!cm || o.chave === cm));
 }
 // km do recorte atual: veículos (ou o motorista, se ele estiver filtrado)
-const kmDe = (per, ign) => F.motorista ? kmTotal(filtrarDM(per, ign)) : kmTotal(filtrarDV(per, ign));
+// motorista não identificado: o relatório de motoristas não tem km dele, então não há taxa por 100 km (só a quantidade)
+const kmDe = (per, ign) => F.motorista === NI && ign !== 'motorista' ? { km: 0 } : F.motorista && ign !== 'motorista' ? kmTotal(filtrarDM(per, ign)) : kmTotal(filtrarDV(per, ign));
 const temDesemp = () => DV.length > 0;
 const perAnterior = per => { if (!per) return null; if (per.length === 7) { const i = MESES_BASE.indexOf(per); return i > 0 ? MESES_BASE[i - 1] : null; } const i = DIAS.indexOf(per); return i > 0 ? DIAS[i - 1] : null; };
 
@@ -600,7 +617,7 @@ function render(enquadrar) {
   if (temDesemp()) {
     $('r4').textContent = 'Eventos a cada 100 km';
     $('v4').textContent = t.ev100 != null ? f1(t.ev100) : '—';
-    $('s4').textContent = t.c.km ? fmt(Math.round(t.c.km)) + ' km rodados' : 'sem km rodado no período'; $('d4').innerHTML = '';
+    $('s4').textContent = t.c.km ? fmt(Math.round(t.c.km)) + ' km rodados' : F.motorista === NI ? 'sem km para não identificado' : 'sem km rodado no período'; $('d4').innerHTML = '';
   } else {
     const v = new Set(L.map(l => l.frota)).size; $('r4').textContent = 'Eventos por veículo'; $('v4').textContent = v ? f2(L.length / v) : '—'; $('s4').textContent = fmt(v) + ' veículos'; $('d4').innerHTML = '';
   }
@@ -687,12 +704,18 @@ function ranking(L) {
   L.forEach(l => { const k = l.ident ? 'm|' + l.motorista : null, v = 'v|' + l.frota;
     [k, v].forEach(c => { if (!c) return; const o = stM.get(c) || new Map(); o.set(l.setor, (o.get(l.setor) || 0) + 1); stM.set(c, o); });
     if (!info.has(v)) info.set(v, String(l.placa || '').toUpperCase()); });
-  const mot = contar(L.filter(l => l.ident), l => l.motorista).slice(0, 5).map(([k, n]) => ({ k, n, nome: nomeCompleto(k), sub: principal(stM.get('m|' + k)), dica: tx(n, kmMot.get(chaveNome(k)) || 0) }));
+  const mot = contar(L.filter(l => l.ident), l => l.motorista).map(([k, n]) => ({ k, n, nome: nomeCompleto(k), sub: principal(stM.get('m|' + k)), dica: tx(n, kmMot.get(chaveNome(k)) || 0) }))
+    // eventos sem motorista identificado: todos juntos num item só por setor
+    .concat(contar(L.filter(l => !l.ident), l => l.setor).map(([st, n]) => ({ k: NI + '|' + st, ni: st, n, nome: 'Motorista não identificado', sub: st, dica: '' })))
+    .sort((a, b) => b.n - a.n).slice(0, 5);
   const vei = contar(L, l => l.frota).slice(0, 5).map(([k, n]) => { const pl = info.get('v|' + k); return { k, n, nome: k + (pl ? ' · ' + pl : ''), sub: principal(stM.get('v|' + k)), dica: tx(n, kmPl.get(pl) || 0) }; });
   const desenha = (el, lst, campo, rot) => { const mx = lst.length ? lst[0].n : 1;
-    el.innerHTML = '<div class="lin cab"><span>#</span><span>' + rot + '</span><span>Setor</span><span></span><span>Eventos</span></div>' + (lst.map((it, i) => '<button class="lin' + (F[campo] === it.k ? ' on' : '') + '" data-k="' + esc(it.k) + '" title="' + esc(it.nome + (it.sub ? ' · ' + it.sub : '') + ': ' + fmt(it.n) + ' eventos' + it.dica) + '">' +
+    el.innerHTML = '<div class="lin cab"><span>#</span><span>' + rot + '</span><span>Setor</span><span></span><span>Eventos</span></div>' + (lst.map((it, i) => '<button class="lin' + ((it.ni != null ? F.motorista === NI && F.setor === it.ni : F[campo] === it.k) ? ' on' : '') + (it.ni != null ? ' ni' : '') + '" data-k="' + esc(it.k) + '" title="' + esc(it.nome + (it.sub ? ' · ' + it.sub : '') + ': ' + fmt(it.n) + ' eventos' + it.dica) + '">' +
       '<span class="p">' + (i + 1) + '</span><span class="n">' + esc(it.nome) + '</span><span class="st">' + esc(it.sub) + '</span><span class="b"><i style="width:' + Math.max(4, 100 * it.n / mx) + '%"></i></span><span class="q">' + fmt(it.n) + '</span></button>').join('') || '<div class="vazio">Sem eventos com esses filtros.</div>');
-    el.querySelectorAll('button.lin').forEach(b => b.onclick = () => { F[campo] = F[campo] === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); }); };
+    el.querySelectorAll('button.lin').forEach(b => b.onclick = () => { const k = b.dataset.k;
+      if (k.startsWith(NI + '|')) { const st = k.slice(NI.length + 1), on = F.motorista === NI && F.setor === st; F.motorista = on ? '' : NI; F.setor = on ? '' : st; F.frota = ''; }
+      else F[campo] = F[campo] === k ? '' : k;
+      sincronizar(); render(true); }); };
   desenha($('rkMot'), mot, 'motorista', 'Motorista'); desenha($('rkVei'), vei, 'frota', 'Veículo');
 }
 
@@ -736,7 +759,8 @@ function setores() {
   const Ls = filtrar('setor'), tot = Ls.length, kmS = new Map();
   if (temDesemp()) filtrarDV(F.dia, 'setor').forEach(o => kmS.set(o.setor, (kmS.get(o.setor) || 0) + o.km));
   // com motorista filtrado valem os km dele (os mesmos do indicador do topo); se ele atuou em mais de um setor não dá para separar, e fica por quantidade
-  if (F.motorista) { const ss = [...new Set(Ls.map(l => l.setor))], k = kmTotal(filtrarDM(F.dia, 'setor')).km; kmS.clear(); if (ss.length === 1 && k) kmS.set(ss[0], k); }
+  if (F.motorista === NI) kmS.clear();
+  else if (F.motorista) { const ss = [...new Set(Ls.map(l => l.setor))], k = kmTotal(filtrarDM(F.dia, 'setor')).km; kmS.clear(); if (ss.length === 1 && k) kmS.set(ss[0], k); }
   const lst = contar(Ls, l => l.setor).map(([st, n]) => ({ st, n, km: kmS.get(st) || 0, tx: kmS.get(st) ? 100 * n / kmS.get(st) : null }));
   // setor que rodou e não teve nenhum evento também entra, com taxa zero
   if (!F.motorista) { const tem = new Set(lst.map(o => o.st)), base = new Set(L0.map(l => l.setor)); kmS.forEach((km, st) => { if (!tem.has(st) && base.has(st)) lst.push({ st, n: 0, km, tx: 0 }); }); }
@@ -744,7 +768,7 @@ function setores() {
   if (porTaxa) lst.sort((a, b) => (a.tx == null) - (b.tx == null) || a.tx - b.tx || b.km - a.km); else lst.sort((a, b) => a.n - b.n);
   const val = o => porTaxa ? o.tx || 0 : o.n, mx = Math.max(...lst.map(val), 0) || 1;
   $('subSet').textContent = porTaxa ? 'eventos/100 km' : 'eventos';
-  $('set').innerHTML = lst.map((o, i) => '<button data-s="' + esc(o.st) + '"' + (F.setor === o.st ? ' class="on"' : '') + ' title="' + esc(o.st + ': ' + fmt(o.n) + ' eventos' + (o.km ? ' em ' + fmt(Math.round(o.km)) + ' km' : '')) + '"><span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(o.st) + '<small>' + (porTaxa ? fmt(o.n) + (o.n === 1 ? ' evento' : ' eventos') : pct(o.n, tot)) + '</small></span>' +
+  $('set').innerHTML = lst.map((o, i) => '<button data-s="' + esc(o.st) + '"' + (F.setor === o.st ? ' class="on"' : '') + ' title="' + esc(o.st + ': ' + fmt(o.n) + ' eventos' + (o.km ? ' em ' + fmt(Math.round(o.km)) + ' km' : '')) + '"><span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(o.st) + '<small>' + (porTaxa ? fmt(o.n) + (o.n === 1 ? ' evento' : ' eventos') : '') + '</small></span>' +
     '<span class="b"><i style="width:' + (val(o) ? Math.max(3, 100 * val(o) / mx) : 0) + '%"></i></span><span class="q">' + (porTaxa ? (o.tx == null ? '—' : f1(o.tx)) : fmt(o.n)) + '</span></button>').join('') || '<div class="vazio">Sem dados.</div>';
   $('set').querySelectorAll('button').forEach(b => b.onclick = () => { F.setor = F.setor === b.dataset.s ? '' : b.dataset.s; F.frota = ''; F.motorista = ''; sincronizar(); render(true); });
 }
@@ -774,7 +798,6 @@ carregar();
     box-shadow: inset 0 1px 0 rgba(140, 225, 255, .12), inset 0 -14px 22px -16px rgba(40, 215, 240, .45), 0 6px 24px rgba(0, 0, 0, .25); }
   .kpi { background: linear-gradient(135deg, color-mix(in srgb, var(--k) 16%, rgba(6, 28, 63, .55)), rgba(6, 28, 63, .62) 70%); }
   .campo { background: rgba(3, 20, 48, .72); }
-  #mapa .leaflet-tile-pane { filter: sepia(.45) hue-rotate(170deg) saturate(1.9) brightness(1.08); }
   .cab .onibus { height: 92px; width: auto; margin-left: auto; filter: drop-shadow(0 0 14px rgba(40, 215, 240, .45)) drop-shadow(0 8px 8px rgba(0, 0, 0, .5)); }
   .titulo { flex: 0 1 auto; }
   @media (max-width: 1000px) { .cab .onibus { display: none; } }
@@ -851,6 +874,7 @@ carregar();
   .t5 .cab span:last-child { text-align: right; }
   .t5 .p { font: 700 14px 'Exo 2', sans-serif; color: var(--ink2); }
   .t5 .n { font-size: 13.5px; font-weight: 700; color: #fff; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t5 .ni .n { color: #FFD166; font-style: italic; } .t5 .ni .b i { background: linear-gradient(90deg, #C99A2E, #FFD166); box-shadow: 0 0 8px rgba(255,209,102,.45); }
   .t5 .st { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .t5 .b { height: 9px; background: #12325C; border-radius: 5px; overflow: hidden; } .t5 .b i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #0FB5C9, #22D3EE); box-shadow: 0 0 8px rgba(34,211,238,.5); }
   .t5 .q { font: 700 15px 'Exo 2', sans-serif; color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
