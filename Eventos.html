@@ -641,7 +641,7 @@ function rosca() {
   const Xc = filtrar('cat'), sg = Xc.filter(l => l.c === 'seg').length, tot = Xc.length, pf = tot - sg;
   const R = 62, C = 2 * Math.PI * R, fr = tot ? sg / tot : 0, gap = sg && pf ? 3 : 0;
   const arc = (ini, len, cor, k) => '<circle data-c="' + k + '" cx="75" cy="75" r="' + R + '" fill="none" stroke="' + cor + '" stroke-width="18" stroke-dasharray="' + Math.max(0, len - gap) + ' ' + C + '" stroke-dashoffset="' + (-ini) + '" transform="rotate(-90 75 75)" style="cursor:pointer;filter:drop-shadow(0 0 5px ' + cor + ')" opacity="' + (F.cat && F.cat !== k ? .3 : 1) + '"><title>' + (k === 'seg' ? 'Segurança' : 'Performance') + '</title></circle>';
-  $('rosca').innerHTML = '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="#123542" stroke-width="18"/>' + (tot ? arc(0, C * fr, CAT[0][2], 'seg') + arc(C * fr, C * (1 - fr), CAT[1][2], 'perf') : '') +
+  $('rosca').innerHTML = '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="#353E44" stroke-width="18"/>' + (tot ? arc(0, C * fr, CAT[0][2], 'seg') + arc(C * fr, C * (1 - fr), CAT[1][2], 'perf') : '') +
     '<text x="75" y="76" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">' + fmt(F.cat === 'seg' ? sg : F.cat === 'perf' ? pf : tot) + '</text><text x="75" y="95" text-anchor="middle" fill="#B8CFE8" font-size="12">eventos</text>';
   const rl = $('roscaLeg');
   rl.innerHTML = [['seg', 'Segurança', CAT[0][2], sg], ['perf', 'Performance', CAT[1][2], pf]].map(([k, n, c, v]) => '<button data-c="' + k + '"' + (F.cat === k ? ' class="on"' : '') + '><i style="background:' + c + '"></i>' + n + '<b>' + fmt(v) + '</b></button>').join('');
@@ -677,7 +677,7 @@ function evolucao() {
   const passoE = passo;
   const cada = Math.max(1, Math.ceil(52 / larg)), comValor = larg >= 30;
   let s = '<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22D3EE" stop-opacity=".4"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient></defs>';
-  for (let gq = lo; gq <= mx + 1e-9; gq += passoE) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(gq) + '" y2="' + y(gq) + '" stroke="#16345E"/><text x="' + (m.l - 8) + '" y="' + (y(gq) + 4) + '" text-anchor="end" fill="#A3C1CC" font-size="11">' + (passoE < 0.1 ? f2(gq) : passoE < 1 ? f1(gq) : fmt(gq)) + '</text>';
+  for (let gq = lo; gq <= mx + 1e-9; gq += passoE) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(gq) + '" y2="' + y(gq) + '" stroke="#353E44"/><text x="' + (m.l - 8) + '" y="' + (y(gq) + 4) + '" text-anchor="end" fill="#A3C1CC" font-size="11">' + (passoE < 0.1 ? f2(gq) : passoE < 1 ? f1(gq) : fmt(gq)) + '</text>';
   // fins de semana com faixa de fundo
   DIAS_V.forEach((d, i) => { const ds = new Date(d + 'T12:00:00').getDay(); if (ds === 0 || ds === 6) s += '<rect x="' + (x(i) - larg / 2) + '" y="' + m.t + '" width="' + larg + '" height="' + (H - m.t - m.b) + '" fill="rgba(34,211,238,.05)"/>'; });
   // linha interrompida nos dias sem km (não rodou): cada trecho contínuo vira uma área + linha
@@ -691,8 +691,8 @@ function evolucao() {
     const on = i === sel, semKm = n == null; if (semKm) n = lo;
     s += '<g class="pt" data-d="' + DIAS_V[i] + '" style="cursor:pointer"><rect x="' + (x(i) - larg / 2) + '" y="' + m.t + '" width="' + larg + '" height="' + (H - m.t - m.b + 30) + '" fill="' + (on ? 'rgba(34,211,238,.12)' : 'transparent') + '"/>' +
       (semKm ? '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="4" fill="none" stroke="#6F8AA8" stroke-width="1.5" stroke-dasharray="2 2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': sem km rodado</title></g>'
-        : '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (on ? 6 : 4) + '" fill="' + (on ? '#fff' : '#22D3EE') + '" stroke="#061C3F" stroke-width="2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': ' + fmtV(n) + (modoEvol === 'ev' ? ' eventos' : ' a cada 100 km') + '</title></g>');
-    if (comValor || on) s += '<text x="' + x(i) + '" y="' + (y(n) - 11) + '" text-anchor="middle" fill="' + (semKm ? '#6F8AA8' : on ? '#fff' : '#DCEEF3') + '" font-size="' + (on ? 13 : 11.5) + '" font-weight="700" stroke="#041833" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke" pointer-events="none">' + (semKm ? '—' : fmtV(n)) + '</text>';
+        : '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (on ? 6 : 4) + '" fill="' + (on ? '#fff' : '#22D3EE') + '" stroke="#1C2327" stroke-width="2"/><title>' + sem(DIAS_V[i]) + ' ' + dBr(DIAS_V[i]) + ': ' + fmtV(n) + (modoEvol === 'ev' ? ' eventos' : ' a cada 100 km') + '</title></g>');
+    if (comValor || on) s += '<text x="' + x(i) + '" y="' + (y(n) - 11) + '" text-anchor="middle" fill="' + (semKm ? '#6F8AA8' : on ? '#fff' : '#DCEEF3') + '" font-size="' + (on ? 13 : 11.5) + '" font-weight="700" stroke="#1C2327" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke" pointer-events="none">' + (semKm ? '—' : fmtV(n)) + '</text>';
     if (i % cada === 0 || on) s += '<text x="' + x(i) + '" y="' + (H - m.b + 18) + '" text-anchor="middle" fill="' + (on ? '#fff' : '#B8CFE8') + '" font-size="11.5" font-weight="600" pointer-events="none">' + dBr(DIAS_V[i]) + '</text>' +
       '<text x="' + x(i) + '" y="' + (H - m.b + 33) + '" text-anchor="middle" fill="#8AA6C6" font-size="10.5" pointer-events="none">' + sem(DIAS_V[i]) + '</text>';
   });
@@ -733,7 +733,7 @@ function horario(L) {
   L.forEach(l => { let h = l.hora; if (h == null || h < 0 || h > 23) h = parseInt(String(l.dh).slice(11, 13), 10); if (isNaN(h)) return;
     g[ord.indexOf(new Date(l.dia + 'T12:00:00').getDay())][h]++; });
   const mx = Math.max(1, ...g.flat());
-  const cor = v => { if (!v) return 'rgba(18,50,92,.55)'; const t = v / mx, P = [[34, 197, 94], [250, 204, 21], [249, 115, 22], [239, 68, 68]], k = Math.min(2.999, t * 3), a = P[Math.floor(k)], b = P[Math.floor(k) + 1], f = k - Math.floor(k);
+  const cor = v => { if (!v) return '#2E363B'; const t = v / mx, P = [[34, 197, 94], [250, 204, 21], [249, 115, 22], [239, 68, 68]], k = Math.min(2.999, t * 3), a = P[Math.floor(k)], b = P[Math.floor(k) + 1], f = k - Math.floor(k);
     return 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * f)).join(',') + ')'; };
   let h = '';
   g.forEach((lin, d) => { h += '<b>' + nomes[d] + '</b>' + lin.map((v, hr) => '<i style="background:' + cor(v) + '" title="' + nomes[d] + ' ' + String(hr).padStart(2, '0') + 'h: ' + fmt(v) + (v === 1 ? ' evento' : ' eventos') + '"></i>').join(''); });
@@ -906,6 +906,30 @@ carregar();
     .linhaA, .linhaB { grid-template-columns: minmax(0, 1fr); }
     #hora { height: 240px; } .cTipos .tipos, .cSet .rk { max-height: 300px; } .t5 { min-height: 220px; }
   }
+</style>
+<style>
+  /* ===== cards em grafite (pedido de Thais, a partir da foto de referência) ===== */
+  :root { --grafite: #232B30; --grafite2: #1C2327; --linha: #353E44; --borda: rgba(150, 165, 175, .32); }
+  .painel { background: linear-gradient(180deg, rgba(40, 48, 54, .94), rgba(30, 37, 42, .95)); border: 1px solid rgba(150, 165, 175, .30);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 8px 24px rgba(0, 0, 0, .38); }
+  .kpi { background: linear-gradient(180deg, rgba(42, 50, 56, .95), rgba(31, 38, 43, .96)); border-color: rgba(150, 165, 175, .32); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 8px 24px rgba(0, 0, 0, .38); }
+  .kpi .v { text-shadow: none; }
+  .tit h2 { text-shadow: none; }
+  .filtros { background: rgba(30, 37, 42, .94); border-color: rgba(150, 165, 175, .30); }
+  .campo { background: var(--grafite2); border-color: rgba(150, 165, 175, .30); }
+  .campo:focus-within { border-color: var(--neon); }
+  .abas { background: var(--grafite2); border-color: #3A444A; }
+  .abas button { color: #B9C3C9; }
+  .bFundo { background: rgba(28, 35, 39, .92); border-color: rgba(150, 165, 175, .5); }
+  #mapa, .leaflet-container { background: #1C2327; border-color: #353E44; }
+  .rk .b, .t5 .b, .lt .bt, .rk10 .b { background: #39434B; }
+  .t5 .cab, .rk10 .cab { border-bottom-color: rgba(150, 165, 175, .3); }
+  .t5 button.lin + button.lin, .rk10 button.lin + button.lin { border-top-color: rgba(150, 165, 175, .14); }
+  .cal, .sug { background: #232B30; border-color: rgba(150, 165, 175, .45); }
+  .cal .rap button, .cal .nav button { background: #1C2327; border-color: #3A444A; }
+  .cal .gr button { background: rgba(255, 255, 255, .05); } .cal .gr button.mes { background: rgba(34, 211, 238, .16); }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #232B30; border-color: #3A444A; }
+  .campo select option { background: #232B30; }
 </style>
 </body>
 </html>
