@@ -186,7 +186,6 @@ button { cursor: pointer; }
     <div class="painel kpi" style="--k:var(--perf)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg><div class="r">Eventos de performance</div><div class="v" id="v3">—</div><div class="d" id="d3"></div><div class="s" id="s3"></div></div>
     <div class="painel kpi" style="--k:#22D3EE"><svg class="ic" viewBox="0 0 24 24"><path d="M4 19 9 5M20 19 15 5M12 6v2M12 11v2M12 16v2"/></svg><div class="r" id="r4">Eventos por veículo</div><div class="v" id="v4">—</div><div class="d" id="d4"></div><div class="s" id="s4"></div></div>
   </div>
-  <p id="cmp"></p>
 
 <style>
   .meio { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
@@ -247,26 +246,6 @@ button { cursor: pointer; }
   .legd span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .legd b { font: 700 13.5px 'Exo 2', sans-serif; white-space: nowrap; color: #fff; } .legd b small { color: var(--ink3); font-weight: 500; }
 </style>
-  <div class="meio">
-    <section class="painel">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-        <div><h2>Mapa de Calor de Eventos</h2><div class="sub" id="subMapa" hidden></div></div>
-        <div class="dir"><div class="abas" id="abasMapa"><button data-m="calor" class="on">Calor</button><button data-m="pontos">Pontos</button></div></div></div>
-      <div id="mapa"><div class="leg-mapa" id="legMapa"></div><div class="aviso-mapa" id="avisoMapa"></div></div>
-    </section>
-    <div class="lado">
-      <section class="painel">
-        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2 id="titSet">Ranking de Setores</h2><div class="dir"><div class="abas" id="abasSet"><button data-v="set" class="on">Setores</button><button data-v="vei">Veículos</button></div></div></div>
-        <div class="nota" id="subSet"></div>
-        <div class="rk" id="set"></div>
-      </section>
-      <section class="painel">
-        <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><h2>Tipos de Eventos</h2></div>
-        <div class="tipos"><div class="ladoR"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Segurança e performance"></svg><div class="rl" id="roscaLeg"></div></div><div class="lt" id="legd"></div></div>
-      </section>
-    </div>
-  </div>
-
 <style>
   .baixo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .rk { display: flex; flex-direction: column; gap: 2px; }
@@ -291,20 +270,41 @@ button { cursor: pointer; }
   .set .x b { color: #fff; font-weight: 700; }
   .set .x .sg { color: #FF8F99; } .set .x .pf { color: #F9CF74; }
 </style>
+  <div class="linhaA">
+    <section class="painel cMapa">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <h2>Mapa de Calor de Eventos</h2><div class="sub" id="subMapa" hidden></div>
+        <div class="dir"><div class="abas" id="abasMapa"><button data-m="calor" class="on">Calor</button><button data-m="pontos">Pontos</button></div></div></div>
+      <div id="mapa"><div class="leg-mapa" id="legMapa"></div><div class="aviso-mapa" id="avisoMapa"></div></div>
+    </section>
+    <section class="painel cHora">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg><h2>Eventos por Horário</h2>
+        <div class="dir"><span class="escH">Baixa<i></i>Alta</span></div></div>
+      <div id="hora"></div>
+    </section>
+    <section class="painel cTipos">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><h2>Tipos de Eventos</h2></div>
+      <div class="tipos"><div class="ladoR"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Segurança e performance"></svg><div class="rl" id="roscaLeg"></div></div><div class="lt" id="legd"></div></div>
+    </section>
+  </div>
+  <div class="linhaB">
+    <section class="painel cTop">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><h2>Ranking de Motoristas</h2><div class="dir">Top 5</div></div>
+      <div class="t5" id="rkMot"></div>
+    </section>
+    <section class="painel cTop">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 17h14V8a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3Z"/><path d="M5 12h14M7 17v2.5M17 17v2.5"/></svg><h2>Ranking de Veículos</h2><div class="dir">Top 5</div></div>
+      <div class="t5" id="rkVei"></div>
+    </section>
+    <section class="painel cSet">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2>Ranking de Setores</h2><div class="dir" id="subSet"></div></div>
+      <div class="rk" id="set"></div>
+    </section>
+  </div>
   <section class="painel evolucao">
     <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><h2>Evolução Diária</h2><div class="dir"><span id="legEvol">Total: <b id="totEvol">—</b></span><div class="abas" id="abasEvol"><button data-e="ev" class="on">Eventos</button><button data-e="ev100">Ev./100 km</button></div></div></div>
     <div id="evol"></div>
   </section>
-  <div class="baixo">
-    <section class="painel">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><h2>Ranking <small id="subRk" hidden></small></h2>
-        <div class="dir"><div class="abas" id="abasRk"><button data-r="mot" class="on">Motoristas</button><button data-r="vei">Veículos</button></div><div class="abas" id="abasOrd" title="Ordenar o Top 10 por"><button data-o="ev" class="on">Eventos</button><button data-o="ev100">Eventos/100 km</button></div></div></div>
-      <div class="duas">
-        <div><h3 class="tr pior">10 piores</h3><div class="rk10" id="rk"></div></div>
-        <div><h3 class="tr melhor">10 melhores</h3><div class="rk10" id="rkM"></div></div>
-      </div>
-    </section>
-  </div>
 
 <style>
   /* Top 10 em tabela: posição · nome · setor · eventos · km · eventos/100 km */
@@ -538,7 +538,8 @@ const clusters = L.markerClusterGroup({ maxClusterRadius: 18,   // só junta pon
     return L.divIcon({ className: '', iconSize: [t, t], html: '<div class="pq" style="width:' + t + 'px;height:' + t + 'px;font-size:' + (t < 26 ? 10.5 : 11.5) + 'px;border-width:2px;box-shadow:0 0 0 2px rgba(3,16,40,.6),0 0 10px ' + cor + ';--c:' + cor + ';border-color:' + cor + '">' + fmt(n) + '</div>' });
   } });
 let modoSet = 'set', filtrava = false, chaveEnq = '';
-new ResizeObserver(() => mapa.invalidateSize()).observe($('mapa'));
+// o mapa muda de tamanho com a janela: reajusta o mapa e a camada de calor (senão o calor some)
+new ResizeObserver(() => { mapa.invalidateSize(); if (calor._map && calor._heat) calor._reset(); }).observe($('mapa'));
 
 function desenharMapa(lista, enquadrar) {
   const aviso = $('avisoMapa');
@@ -612,11 +613,10 @@ function render(enquadrar) {
     const v = new Set(L.map(l => l.frota)).size; $('r4').textContent = 'Eventos por veículo'; $('v4').textContent = v ? f2(L.length / v) : '—'; $('s4').textContent = fmt(v) + ' veículos'; $('d4').innerHTML = '';
   }
   delta($('d1'), a.ev100 != null ? a.ev100 : a.n, b && (b.ev100 != null ? b.ev100 : b.n), false); delta($('d2'), a.sg, b && b.sg, false); delta($('d3'), a.pf, b && b.pf, false);
-  $('cmp').textContent = '';
 
   $('subMapa').textContent = 'Concentração de eventos na área de operação · ' + (F.dia ? (F.dia.length === 7 ? nomeMes(F.dia) : sem(F.dia) + ', ' + dBr(F.dia)) : DIAS.length ? 'acumulado de ' + dBr(DIAS[0]) + ' a ' + dBr(DIAS[DIAS.length - 1]) : '') + (F.setor ? ' · ' + F.setor : '');
   desenharMapa(L, enquadrar);
-  evolucao(); rosca(); ranking(L); cardSetores();
+  evolucao(); rosca(); ranking(L); horario(L); cardSetores();
 }
 
 function rosca() {
@@ -685,70 +685,48 @@ function evolucao() {
 new ResizeObserver(() => { if (L0.length) evolucao(); }).observe(ev);
 $('abasEvol').querySelectorAll('button').forEach(b => b.onclick = () => { modoEvol = b.dataset.e; $('abasEvol').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); evolucao(); });
 
-// Top 10 de motoristas ou veículos, ordenado por: eventos · eventos a cada 100 km (mín. KM_MIN_RANKING km)
-let modoOrd = 'ev';
+// Top 5 de motoristas e de veículos por quantidade de eventos (clique filtra)
 function ranking(L) {
-  const temD = temDesemp(), campo = modoRk === 'mot' ? 'motorista' : 'frota';
-  const setorDe = (lista, chave) => { const m = new Map(); lista.forEach(l => { const o = m.get(chave(l)) || new Map(); o.set(l.setor, (o.get(l.setor) || 0) + 1); m.set(chave(l), o); });
-    return k => m.get(k) ? [...m.get(k)].sort((a, b) => b[1] - a[1])[0][0] : ''; };
-  const agrupa = (X, f) => { const m = new Map(); X.forEach(o => { const k = f(o); if (!m.has(k)) m.set(k, []); m.get(k).push(o); }); return m; };
-  let itens = [];
-  if (modoRk === 'mot') {
-    const Lm = L.filter(l => l.ident), s = setorDe(Lm, l => l.motorista), base = new Map();
-    contar(Lm, l => l.motorista).forEach(([k, n]) => base.set(chaveNome(k), { k, n }));
-    const por = temD ? agrupa(filtrarDM(F.dia), o => o.chave) : new Map(), opDe = new Map();
-    por.forEach((X, ck) => { opDe.set(ck, [...agrupa(X, x => x.op)].sort((a, b) => kmTotal(b[1]).km - kmTotal(a[1]).km)[0][0]); });
-    base.forEach(({ k, n }, ck) => { const X = por.get(ck), c = X ? kmTotal(X) : null, op = opDe.get(ck);
-      itens.push({ k, nome: nomeCompleto(k), sub: s(k) || (op ? op : ''), full: k, n, c }); });
-  } else {
-    const s = setorDe(L, l => l.frota), pl = {}, base = new Map();
-    L.forEach(l => { pl[l.frota] = String(l.placa || '').toUpperCase(); });
-    contar(L, l => l.frota).forEach(([k, n]) => base.set(k, n));
-    const por = agrupa(temD ? filtrarDV(F.dia) : [], o => o.placa);
-    base.forEach((n, k) => { const X = por.get(pl[k]), c = X ? kmTotal(X) : null, sub = s(k) || (X ? X[0].setor : '');
-      itens.push({ k, nome: k + (pl[k] ? ' · ' + pl[k] : ''), sub, full: k + (pl[k] ? ' · ' + pl[k] : ''), n, c }); });
-  }
-  itens.forEach(it => { it.km = it.c ? it.c.km : null; it.ev100 = it.c && it.c.km >= KM_MIN_RANKING ? 100 * it.n / it.c.km : null; });
-  const ord = temD ? modoOrd : 'ev';
-  // piores: mais eventos / maior taxa · melhores: o contrário (só quem rodou o mínimo de km)
-  const rodou = i => !temD || (i.km != null && i.km >= KM_MIN_RANKING);
-  const lista = ord === 'ev' ? itens.filter(i => i.n > 0).sort((a, b) => b.n - a.n)
-    : itens.filter(i => i.ev100 != null).sort((a, b) => b.ev100 - a.ev100);
-  const melhores = ord === 'ev' ? itens.filter(i => i.n > 0 && rodou(i)).sort((a, b) => a.n - b.n || (b.km || 0) - (a.km || 0))
-    : itens.filter(i => i.ev100 != null).sort((a, b) => a.ev100 - b.ev100 || b.km - a.km);
-  $('abasOrd').style.display = temD ? '' : 'none';
-  $('subRk').textContent = ord === 'ev' ? 'por quantidade de eventos' : 'eventos a cada 100 km · mín. ' + KM_MIN_RANKING + ' km';
-  const oc = o => ord === o ? ' ord' : '';
-  const cab = '<div class="lin cab"><span>#</span><span>' + (modoRk === 'mot' ? 'Motorista' : 'Veículo') + '</span><span class="st">Setor</span><span class="ev' + oc('ev') + '">Eventos</span>' + (temD ? '<span class="km">km</span><span class="' + oc('ev100') + '">Ev./100 km</span>' : '') + '</div>';
-  const linhas = vis => vis.map((it, i) => '<button class="lin' + (F[campo] === it.k ? ' on' : '') + '" data-k="' + esc(it.k) + '" title="' + esc(it.full + (it.sub ? ' · ' + it.sub : '') + '') + '">' +
-    '<span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(it.nome) + '</span><span class="st">' + esc(it.sub) + '</span>' +
-    '<span class="c ev' + oc('ev') + '">' + fmt(it.n) + '</span>' +
-    (temD ? '<span class="c km">' + (it.km == null ? '—' : fmt(Math.round(it.km))) + '</span><span class="c' + oc('ev100') + '">' + (it.ev100 == null ? '—' : f1(it.ev100)) + '</span>' : '') +
-    '</button>').join('') || '<div class="vazio">Sem dados com esses filtros.</div>';
-  // sem desempenho não há como saber quem rodou: "melhores" por eventos ficaria sem sentido
-  // ninguém aparece nas duas listas: com menos de 20 no filtro, metade vai para cada lado; com um só não há comparação
-  const so1 = lista.length === 1, bons = temD && !so1 ? melhores.slice(0, Math.min(10, Math.floor(melhores.length / 2))) : [], ehBom = new Set(bons.map(i => i.k));
-  const ruins = lista.filter(i => !ehBom.has(i.k)).slice(0, 10), tR = $('rk').previousElementSibling, quem = modoRk === 'mot' ? 'motorista' : 'veículo';
-  tR.className = 'tr ' + (so1 ? 'unico' : 'pior');
-  tR.textContent = so1 ? (F[campo] ? (modoRk === 'mot' ? 'Motorista' : 'Veículo') + ' selecionado' : 'Único ' + quem + ' neste filtro') : ruins.length > 1 ? ruins.length + ' piores' : ruins.length ? 'Pior' : 'Piores';
-  $('rk').innerHTML = cab + (so1 ? linhas(ruins).replace('<span class="p">1º</span>', '<span class="p">–</span>') : linhas(ruins));
-  $('rkM').parentNode.style.display = bons.length ? '' : 'none';
-  $('rkM').previousElementSibling.textContent = bons.length > 1 ? bons.length + ' melhores' : 'Melhor';
-  $('rkM').innerHTML = cab + linhas(bons);
-  document.querySelectorAll('#rk button.lin, #rkM button.lin').forEach(b => b.onclick = () => { F[campo] = F[campo] === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); });
+  const temD = temDesemp(), principal = m => m ? [...m].sort((x, y) => y[1] - x[1])[0][0] : '';
+  const kmMot = new Map(), kmPl = new Map();
+  if (temD) { filtrarDM(F.dia, 'motorista').forEach(o => kmMot.set(o.chave, (kmMot.get(o.chave) || 0) + o.km)); filtrarDV(F.dia, 'frota').forEach(o => kmPl.set(o.placa, (kmPl.get(o.placa) || 0) + o.km)); }
+  const tx = (n, km) => km >= KM_MIN_RANKING ? ' · ' + f1(100 * n / km) + ' a cada 100 km (' + fmt(Math.round(km)) + ' km)' : '';
+  const stM = new Map(), info = new Map();
+  L.forEach(l => { const k = l.ident ? 'm|' + l.motorista : null, v = 'v|' + l.frota;
+    [k, v].forEach(c => { if (!c) return; const o = stM.get(c) || new Map(); o.set(l.setor, (o.get(l.setor) || 0) + 1); stM.set(c, o); });
+    if (!info.has(v)) info.set(v, String(l.placa || '').toUpperCase()); });
+  const mot = contar(L.filter(l => l.ident), l => l.motorista).slice(0, 5).map(([k, n]) => ({ k, n, nome: nomeCompleto(k), sub: principal(stM.get('m|' + k)), dica: tx(n, kmMot.get(chaveNome(k)) || 0) }));
+  const vei = contar(L, l => l.frota).slice(0, 5).map(([k, n]) => { const pl = info.get('v|' + k); return { k, n, nome: k + (pl ? ' · ' + pl : ''), sub: principal(stM.get('v|' + k)), dica: tx(n, kmPl.get(pl) || 0) }; });
+  const desenha = (el, lst, campo, rot) => { const mx = lst.length ? lst[0].n : 1;
+    el.innerHTML = '<div class="lin cab"><span>#</span><span>' + rot + '</span><span>Setor</span><span></span><span>Eventos</span></div>' + (lst.map((it, i) => '<button class="lin' + (F[campo] === it.k ? ' on' : '') + '" data-k="' + esc(it.k) + '" title="' + esc(it.nome + (it.sub ? ' · ' + it.sub : '') + ': ' + fmt(it.n) + ' eventos' + it.dica) + '">' +
+      '<span class="p">' + (i + 1) + '</span><span class="n">' + esc(it.nome) + '</span><span class="st">' + esc(it.sub) + '</span><span class="b"><i style="width:' + Math.max(4, 100 * it.n / mx) + '%"></i></span><span class="q">' + fmt(it.n) + '</span></button>').join('') || '<div class="vazio">Sem eventos com esses filtros.</div>');
+    el.querySelectorAll('button.lin').forEach(b => b.onclick = () => { F[campo] = F[campo] === b.dataset.k ? '' : b.dataset.k; sincronizar(); render(); }); };
+  desenha($('rkMot'), mot, 'motorista', 'Motorista'); desenha($('rkVei'), vei, 'frota', 'Veículo');
 }
-$('abasOrd').querySelectorAll('button').forEach(b => b.onclick = () => { modoOrd = b.dataset.o; $('abasOrd').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ranking(filtrar()); });
-$('abasRk').querySelectorAll('button').forEach(b => b.onclick = () => { modoRk = b.dataset.r; rkTodos = false; $('abasRk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ranking(filtrar()); });
 
-// card do ranking: aba Setores ou Veículos. Ao filtrar evento, categoria ou motorista abre em Veículos; ao limpar, volta para Setores
-function cardSetores() {
+// eventos por dia da semana × hora do dia (mesmos filtros do painel)
+function horario(L) {
+  const g = Array.from({ length: 7 }, () => new Array(24).fill(0)), ord = [1, 2, 3, 4, 5, 6, 0], nomes = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+  L.forEach(l => { let h = l.hora; if (h == null || h < 0 || h > 23) h = parseInt(String(l.dh).slice(11, 13), 10); if (isNaN(h)) return;
+    g[ord.indexOf(new Date(l.dia + 'T12:00:00').getDay())][h]++; });
+  const mx = Math.max(1, ...g.flat());
+  const cor = v => { if (!v) return 'rgba(18,50,92,.55)'; const t = v / mx, P = [[34, 197, 94], [250, 204, 21], [249, 115, 22], [239, 68, 68]], k = Math.min(2.999, t * 3), a = P[Math.floor(k)], b = P[Math.floor(k) + 1], f = k - Math.floor(k);
+    return 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * f)).join(',') + ')'; };
+  let h = '';
+  g.forEach((lin, d) => { h += '<b>' + nomes[d] + '</b>' + lin.map((v, hr) => '<i style="background:' + cor(v) + '" title="' + nomes[d] + ' ' + String(hr).padStart(2, '0') + 'h: ' + fmt(v) + (v === 1 ? ' evento' : ' eventos') + '"></i>').join(''); });
+  h += '<b></b>' + Array.from({ length: 24 }, (_, hr) => '<u>' + (hr % 2 ? '' : String(hr).padStart(2, '0')) + '</u>').join('');
+  $('hora').innerHTML = h;
+}
+
+// card do ranking de setores
+function cardSetores() { setores(); }
+function cardSetoresAntigo() {
   const filtra = !!(F.evento || F.cat || F.motorista);
   if (filtra !== filtrava) { modoSet = filtra ? 'vei' : 'set'; filtrava = filtra; }
   $('abasSet').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === modoSet));
   $('titSet').textContent = modoSet === 'vei' ? 'Veículos' : 'Ranking de Setores';
   if (modoSet === 'vei') veiculos(); else setores();
 }
-$('abasSet').querySelectorAll('button').forEach(b => b.onclick = () => { modoSet = b.dataset.v; cardSetores(); });
 
 // veículos que geraram os eventos do filtro, de quem teve mais para quem teve menos (clique filtra o veículo)
 function veiculos() {
@@ -773,7 +751,7 @@ function setores() {
   const porTaxa = lst.some(o => o.tx != null);   // sem dados de km, ordena por quantidade de eventos
   if (porTaxa) lst.sort((a, b) => (a.tx == null) - (b.tx == null) || a.tx - b.tx || b.km - a.km); else lst.sort((a, b) => a.n - b.n);
   const val = o => porTaxa ? o.tx || 0 : o.n, mx = Math.max(...lst.map(val), 0) || 1;
-  $('subSet').textContent = (porTaxa ? 'eventos/100 km' : 'eventos') + ' · menor é melhor';
+  $('subSet').textContent = porTaxa ? 'eventos/100 km' : 'eventos';
   $('set').innerHTML = lst.map((o, i) => '<button data-s="' + esc(o.st) + '"' + (F.setor === o.st ? ' class="on"' : '') + ' title="' + esc(o.st + ': ' + fmt(o.n) + ' eventos' + (o.km ? ' em ' + fmt(Math.round(o.km)) + ' km' : '')) + '"><span class="p">' + (i + 1) + 'º</span><span class="n">' + esc(o.st) + '<small>' + (porTaxa ? fmt(o.n) + (o.n === 1 ? ' evento' : ' eventos') : pct(o.n, tot)) + '</small></span>' +
     '<span class="b"><i style="width:' + (val(o) ? Math.max(3, 100 * val(o) / mx) : 0) + '%"></i></span><span class="q">' + (porTaxa ? (o.tx == null ? '—' : f1(o.tx)) : fmt(o.n)) + '</span></button>').join('') || '<div class="vazio">Sem dados.</div>';
   $('set').querySelectorAll('button').forEach(b => b.onclick = () => { F.setor = F.setor === b.dataset.s ? '' : b.dataset.s; F.frota = ''; F.motorista = ''; sincronizar(); render(true); });
@@ -843,6 +821,65 @@ carregar();
   .cab { padding-top: 12px !important; }
   /* coluna da direita: Ranking de Setores e Tipos de Eventos dividem a altura e nada fica cortado */
   
+</style>
+<style>
+  /* ===== tela compacta: tudo cabe na tela, sem rolar ===== */
+  .cab { padding-top: 8px !important; padding-bottom: 6px; gap: 14px; }
+  .marca img { height: 38px; } .marca { padding-right: 14px; }
+  .titulo .ic { width: 26px; height: 26px; } .titulo h1 { font-size: 21px; } .titulo p { font-size: 12.5px; margin: 0; }
+  .filtros { padding: 8px 10px; gap: 10px; margin-bottom: 10px; }
+  .campo { min-height: 44px; padding: 4px 10px; } .campo label { font-size: 12px; }
+  .kpis { gap: 10px; margin-bottom: 10px; }
+  .kpi { padding: 8px 12px; grid-template-columns: 40px auto minmax(0, 1fr); } .kpi .ic { width: 30px; height: 30px; } .kpi .r { font-size: 13px; } .kpi .v { font-size: 24px; line-height: 1.15; } .kpi .s { font-size: 11px; }
+  .painel { padding: 10px 14px; }
+  .tit { margin-bottom: 6px; min-height: 24px; gap: 8px; } .tit h2 { font-size: 15.5px; } .tit > .ic { width: 19px; height: 19px; } .tit .dir { font-size: 12.5px; }
+  .abas button { padding: 3px 11px; min-height: 26px; font-size: 12.5px; }
+  .linhaA { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.12fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+  .linhaB { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.12fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+  .linhaA > section, .linhaB > section, .evolucao { display: flex; flex-direction: column; min-height: 0; }
+  .evolucao { margin-bottom: 0; }
+  #mapa { height: 300px; flex: 1; min-height: 0; }
+  .leg-mapa { right: 8px; bottom: 18px; padding: 6px 10px; min-width: 150px; font-size: 11.5px; }
+  /* horário: dias × horas */
+  #hora { flex: 1; min-height: 0; display: grid; grid-template-columns: 30px repeat(24, minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)) 16px; gap: 2px; }
+  #hora b { font: 600 11.5px 'Exo 2', sans-serif; color: var(--ink2); align-self: center; }
+  #hora i { border-radius: 3px; min-height: 10px; } #hora i:hover { outline: 1.5px solid #fff; outline-offset: -1px; }
+  #hora u { text-decoration: none; font: 600 10.5px 'Exo 2', sans-serif; color: var(--ink3); text-align: left; white-space: nowrap; overflow: visible; }
+  .escH { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink3); } .escH i { width: 70px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #22c55e, #facc15, #f97316, #ef4444); }
+  /* tipos */
+  .cTipos .tipos { flex: 1; min-height: 0; overflow-y: auto; align-items: center; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; scrollbar-width: thin; scrollbar-color: #2B5E8C transparent; }
+  .cTipos .lt button { padding: 0 2px; gap: 6px; font-size: 12.5px; line-height: 1.55; grid-template-columns: 9px minmax(0, 1fr) minmax(30px, 22%) 40px; }
+  .cTipos .rl { gap: 2px; } .cTipos .rl button { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 0 6px; line-height: 1.35; } .cTipos .rl i { width: 8px; height: 8px; } .cTipos .rl b { grid-column: 2; margin: 0; font-size: 13px; }
+  /* top 5 */
+  .t5 { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .t5 .lin { display: grid; grid-template-columns: 18px minmax(0, 1.7fr) minmax(0, 1fr) minmax(40px, .6fr) 50px; gap: 10px; align-items: center; padding: 3px 6px; border: 0; background: none; color: inherit; text-align: left; border-radius: 7px; width: 100%; }
+  .t5 button.lin { flex: 1; min-height: 0; max-height: 46px; } .t5 button.lin + button.lin { border-top: 1px solid rgba(90,215,255,.1); }
+  .t5 button.lin:hover, .t5 button.lin.on { background: rgba(34,211,238,.1); }
+  .t5 .cab { font: 700 11.5px 'Exo 2', sans-serif; color: var(--ink2); text-transform: uppercase; letter-spacing: .4px; border-bottom: 1px solid rgba(90,215,255,.25); border-radius: 0; padding-bottom: 4px; }
+  .t5 .cab span:last-child { text-align: right; }
+  .t5 .p { font: 700 14px 'Exo 2', sans-serif; color: var(--ink2); }
+  .t5 .n { font-size: 13.5px; font-weight: 700; color: #fff; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t5 .st { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t5 .b { height: 9px; background: #12325C; border-radius: 5px; overflow: hidden; } .t5 .b i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #0FB5C9, #22D3EE); box-shadow: 0 0 8px rgba(34,211,238,.5); }
+  .t5 .q { font: 700 15px 'Exo 2', sans-serif; color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+  /* setores: uma linha por setor */
+  .cSet .rk { flex: 1; min-height: 0; overflow-y: auto; gap: 0; scrollbar-width: thin; scrollbar-color: #2B5E8C transparent; }
+  .cSet .rk button { flex: 1 0 auto; min-height: 26px; max-height: 40px; padding: 1px 4px; grid-template-columns: 22px minmax(0, 1.3fr) minmax(50px, 1fr) 40px; grid-template-areas: 'p n b q'; gap: 0 10px; }
+  .cSet .rk .n { font-size: 13px; } .cSet .rk .n small { font-size: 11px; } .cSet .rk .b { height: 7px; } .cSet .rk .p, .cSet .rk .q { font-size: 14px; }
+  #evol { height: 190px; }
+  /* telas grandes: a página ocupa exatamente a altura da janela, os gráficos dividem o espaço que sobra */
+  @media (min-width: 1200px) and (min-height: 600px) {
+    .wrap { width: min(1720px, 92vw); max-width: none; }
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+    main.wrap { flex: 1; display: flex; flex-direction: column; padding-bottom: 10px !important; }
+    /* sobra de altura vai para os gráficos; em telas baixas eles param no mínimo legível e a página rola um pouco */
+    .linhaA { flex: 1.3 1 0; min-height: 250px; } .linhaB { flex: 1 1 0; min-height: 205px; } .evolucao { flex: .95 1 0; min-height: 175px; }
+    #mapa, #evol { height: auto; }
+  }
+  @media (max-width: 1199px) {
+    .linhaA, .linhaB { grid-template-columns: minmax(0, 1fr); }
+    #hora { height: 240px; } .cTipos .tipos, .cSet .rk { max-height: 300px; } .t5 { min-height: 220px; }
+  }
 </style>
 </body>
 </html>
