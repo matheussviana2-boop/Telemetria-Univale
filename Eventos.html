@@ -10,8 +10,6 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <style>
 /* ============================================================================
    CENTRAL DE EVENTOS DE TELEMETRIA · Univale · Núcleo de Qualidade e Performance
@@ -271,6 +269,10 @@ button { cursor: pointer; }
   .set .x .sg { color: #FF8F99; } .set .x .pf { color: #F9CF74; }
 </style>
   <div class="linhaA">
+    <section class="painel cTipos">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><h2>Tipos de Eventos</h2></div>
+      <div class="tipos"><div class="ladoR"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Segurança e performance"></svg><div class="rl" id="roscaLeg"></div></div><div class="lt" id="legd"></div></div>
+    </section>
     <section class="painel cMapa">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
         <h2>Mapa de Calor de Eventos</h2><div class="sub" id="subMapa" hidden></div>
@@ -282,12 +284,12 @@ button { cursor: pointer; }
         <div class="dir"><span class="escH">Baixa<i></i>Alta</span></div></div>
       <div id="hora"></div>
     </section>
-    <section class="painel cTipos">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><h2>Tipos de Eventos</h2></div>
-      <div class="tipos"><div class="ladoR"><svg id="rosca" viewBox="0 0 150 150" role="img" aria-label="Segurança e performance"></svg><div class="rl" id="roscaLeg"></div></div><div class="lt" id="legd"></div></div>
-    </section>
   </div>
   <div class="linhaB">
+    <section class="painel cSet">
+      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2>Ranking de Setores</h2><div class="dir" id="subSet"></div></div>
+      <div class="rk" id="set"></div>
+    </section>
     <section class="painel cTop">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><h2>Ranking de Motoristas</h2><div class="dir">Top 5</div></div>
       <div class="t5" id="rkMot"></div>
@@ -295,10 +297,6 @@ button { cursor: pointer; }
     <section class="painel cTop">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M5 17h14V8a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3Z"/><path d="M5 12h14M7 17v2.5M17 17v2.5"/></svg><h2>Ranking de Veículos</h2><div class="dir">Top 5</div></div>
       <div class="t5" id="rkVei"></div>
-    </section>
-    <section class="painel cSet">
-      <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg><h2>Ranking de Setores</h2><div class="dir" id="subSet"></div></div>
-      <div class="rk" id="set"></div>
     </section>
   </div>
   <section class="painel evolucao">
@@ -529,14 +527,8 @@ base.on('tileerror', () => { if (carregou || ++falhas < 4) return; mapa.removeLa
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-escuro', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa); });
 // a camada de calor fica sempre no mapa (tirar e recolocar causa erro no leaflet.heat); no modo Pontos ela só fica vazia
 const calor = L.heatLayer([], { radius: 20, blur: 18, minOpacity: .3, maxZoom: 15, gradient: { .2: '#22c55e', .5: '#facc15', .75: '#f97316', 1: '#ef4444' } }).addTo(mapa);
-// aba Pontos: clusters que se dividem conforme o zoom até mostrar cada evento
-const clusters = L.markerClusterGroup({ maxClusterRadius: 18,   // só junta pontos praticamente colados
-   showCoverageOnHover: false, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 18, chunkedLoading: true,
-  iconCreateFunction: cl => {
-    const filhos = cl.getAllChildMarkers(), n = filhos.length, seg = filhos.filter(m => m.options.cat === 'seg').length;
-    const cor = seg * 2 > n ? '#FF4D5E' : '#F5B83D', t = n < 10 ? 22 : n < 100 ? 26 : n < 1000 ? 31 : 36;   // bolinhas pequenas: o raio de agrupamento também é pequeno
-    return L.divIcon({ className: '', iconSize: [t, t], html: '<div class="pq" style="width:' + t + 'px;height:' + t + 'px;font-size:' + (t < 26 ? 10.5 : 11.5) + 'px;border-width:2px;box-shadow:0 0 0 2px rgba(3,16,40,.6),0 0 10px ' + cor + ';--c:' + cor + ';border-color:' + cor + '">' + fmt(n) + '</div>' });
-  } });
+// aba Pontos: cada evento é um pontinho no mapa (sem agrupar), na cor da categoria
+const clusters = L.layerGroup();
 let modoSet = 'set', filtrava = false, chaveEnq = '';
 // o mapa muda de tamanho com a janela: reajusta o mapa e a camada de calor (senão o calor some)
 new ResizeObserver(() => { mapa.invalidateSize(); if (calor._map && calor._heat) calor._reset(); }).observe($('mapa'));
@@ -553,7 +545,7 @@ function desenharMapa(lista, enquadrar) {
     $('legMapa').style.display = '';
     $('legMapa').innerHTML = 'Intensidade de eventos<i class="grad"></i><div class="ext"><span>Baixa</span><span>Alta</span></div>';
   } else {
-    clusters.addLayers(p.map(l => L.circleMarker([l.lat, l.lng], { cat: l.c, radius: 6, color: '#fff', weight: 1.5, fillColor: l.c === 'seg' ? '#FF4D5E' : '#F5B83D', fillOpacity: .95 })
+    p.forEach(l => clusters.addLayer(L.circleMarker([l.lat, l.lng], { cat: l.c, radius: 4.5, color: '#04122E', weight: 1, fillColor: l.c === 'seg' ? '#FF4D5E' : '#F5B83D', fillOpacity: .95 })
       .bindPopup(() => popupEvento(l))));
     clusters.addTo(mapa);
     $('legMapa').style.display = 'none';   // modo Pontos: sem legenda
@@ -834,8 +826,8 @@ carregar();
   .painel { padding: 10px 14px; }
   .tit { margin-bottom: 6px; min-height: 24px; gap: 8px; } .tit h2 { font-size: 15.5px; } .tit > .ic { width: 19px; height: 19px; } .tit .dir { font-size: 12.5px; }
   .abas button { padding: 3px 11px; min-height: 26px; font-size: 12.5px; }
-  .linhaA { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.12fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
-  .linhaB { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.12fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+  .linhaA { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1.12fr); gap: 10px; margin-bottom: 10px; }
+  .linhaB { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1.12fr); gap: 10px; margin-bottom: 10px; }
   .linhaA > section, .linhaB > section, .evolucao { display: flex; flex-direction: column; min-height: 0; }
   .evolucao { margin-bottom: 0; }
   #mapa { height: 300px; flex: 1; min-height: 0; }
