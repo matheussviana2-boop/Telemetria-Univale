@@ -276,8 +276,8 @@ button { cursor: pointer; }
     <section class="painel cMapa">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
         <h2>Mapa de Calor de Eventos</h2><div class="sub" id="subMapa" hidden></div>
-        <div class="dir"><div class="abas" id="abasFundo" title="Fundo do mapa"><button data-f="ruas" class="on">Ruas</button><button data-f="sat">Satélite</button></div><div class="abas" id="abasMapa"><button data-m="calor" class="on">Calor</button><button data-m="pontos">Pontos</button></div></div></div>
-      <div id="mapa"><div class="leg-mapa" id="legMapa"></div><div class="aviso-mapa" id="avisoMapa"></div></div>
+        <div class="dir"><div class="abas" id="abasMapa"><button data-m="calor" class="on">Calor</button><button data-m="pontos">Pontos</button></div></div></div>
+      <div id="mapa"><button type="button" class="bFundo" id="bFundo" title="Ver satélite" aria-label="Ver satélite"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button><div class="leg-mapa" id="legMapa"></div><div class="aviso-mapa" id="avisoMapa"></div></div>
     </section>
     <section class="painel cHora">
       <div class="tit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg><h2>Eventos por Horário</h2>
@@ -518,7 +518,8 @@ window.addEventListener('scroll', () => { if (sMot.classList.contains('on')) pos
 window.addEventListener('resize', fecharSug);
 
 /* ============================ MAPA ============================ */
-const mapa = L.map('mapa', { preferCanvas: true }).setView([-19.47, -42.54], 11);
+const mapa = L.map('mapa', { preferCanvas: true, zoomControl: false })   // zoom pela rodinha do mouse (ou pinça no celular)
+.setView([-19.47, -42.54], 11);
 // mapa de ruas escuro da Esri (gratuito, sem chave); se falhar, troca sozinho para o OpenStreetMap escurecido
 // fundo do mapa: Ruas (claro, com nome das ruas) ou Satélite (imagem com ruas e lugares por cima) · Esri, gratuito e sem chave
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
@@ -572,7 +573,10 @@ function desenharMapa(lista, enquadrar) {
 }
 const popupEvento = l => '<b>' + esc(cap(l.evento)) + '</b> <span style="color:' + (l.c === 'seg' ? '#FF8F99' : '#C4B5FD') + '">· ' + (l.c === 'seg' ? 'Segurança' : 'Performance') + '</span><br>' + dBr(l.dia) + ' ' + esc(l.dh.slice(11, 19)) +
   '<br>Veículo ' + esc(l.frota) + ' · ' + esc(l.setor) + '<br>' + esc(l.ident ? l.motorista : 'Motorista não identificado') + (l.vel != null ? '<br>' + velTxt(l) : '') + (l.rpm ? ' · ' + fmt(l.rpm) + ' rpm' : '') + (l.local ? '<br>' + esc(l.local) : '');
-$('abasFundo').querySelectorAll('button').forEach(b => b.onclick = () => { $('abasFundo').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); trocarFundo(b.dataset.f); if (modoMapa === 'pontos' && L0.length) desenharMapa(filtrar(), false); });
+// botão pequeno dentro do mapa: alterna entre Ruas e Satélite
+const bFundo = $('bFundo'); L.DomEvent.disableClickPropagation(bFundo); L.DomEvent.disableScrollPropagation(bFundo);
+bFundo.onclick = () => { trocarFundo(fundo === 'ruas' ? 'sat' : 'ruas'); const t = fundo === 'ruas' ? 'Ver satélite' : 'Ver mapa de ruas';
+  bFundo.title = t; bFundo.setAttribute('aria-label', t); bFundo.classList.toggle('on', fundo === 'sat'); if (modoMapa === 'pontos' && L0.length) desenharMapa(filtrar(), false); };
 $('abasMapa').querySelectorAll('button').forEach(b => b.onclick = () => { modoMapa = b.dataset.m; $('abasMapa').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); desenharMapa(filtrar(), false); });
 
 /* ============================ DESENHO ============================ */
@@ -856,6 +860,8 @@ carregar();
   .linhaA > section, .linhaB > section, .evolucao { display: flex; flex-direction: column; min-height: 0; }
   .evolucao { margin-bottom: 0; }
   #mapa { height: 300px; flex: 1; min-height: 0; }
+  .bFundo { position: absolute; top: 8px; left: 8px; z-index: 800; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 8px; border: 1px solid rgba(90,215,255,.55); background: rgba(3,18,46,.88); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+  .bFundo .ic { width: 17px; height: 17px; } .bFundo:hover { border-color: var(--neon); color: var(--neon); } .bFundo.on { background: var(--neon); color: #031A3A; }
   .leg-mapa { right: 8px; bottom: 18px; padding: 6px 10px; min-width: 150px; font-size: 11.5px; }
   /* horário: dias × horas */
   #hora { flex: 1; min-height: 0; display: grid; grid-template-columns: 30px repeat(24, minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)) 16px; gap: 2px; }
