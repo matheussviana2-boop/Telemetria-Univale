@@ -558,8 +558,7 @@ function desenharMapa(lista, enquadrar) {
   if (modoMapa === 'calor') {
     calor.setOptions({ max: Math.max(1.5, Math.min(40, p.length / 180)) });
     calor.setLatLngs(p.map(l => [l.lat, l.lng, 1]));
-    $('legMapa').style.display = '';
-    $('legMapa').innerHTML = 'Intensidade de eventos<i class="grad"></i><div class="ext"><span>Baixa</span><span>Alta</span></div>';
+    $('legMapa').style.display = 'none';   // sem legenda no mapa
   } else {
     // no mapa, tons mais fortes das mesmas cores (vermelho e roxo) com contorno que destaca do fundo: escuro no mapa de ruas, branco no satélite
     const borda = fundo === 'sat' ? '#fff' : '#111827';
