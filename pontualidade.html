@@ -194,6 +194,7 @@ tbody td.marca{background:#F1FAF9}
 tbody tr:hover td.marca{background:#E4F5F3}
 tbody tr.no-hit td.marca{background:#FCF4F2}
 td.marca .pt{color:var(--mark);font-weight:600;min-width:0;flex:0 1 auto}
+td.marca .pt.est{color:var(--warn)}
 .ptline{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%}
 tbody td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis}
 tbody td.left{text-align:left}
@@ -1120,12 +1121,13 @@ function desenhar(){
   var volta=base.filter(function(r){return ehVolta(r.viagem.tipo);}).length;
   var com=base.filter(function(r){return !!r.ponto;}).length;
   var sem=total-com;
+  var est=base.filter(function(r){return r.ponto && r.ponto.tipo==='partida_real';}).length;
   var pct=total?Math.round(com/total*1000)/10:0;
   $('kpis').innerHTML=[
     kpi('Todas as viagens',total,'Ida + volta','todos'),
     kpi('Viagens de ida',ida,'Clique para mostrar somente as idas','ida'),
     kpi('Viagens de volta',volta,'Clique para mostrar somente as voltas','volta'),
-    kpi('Com pontualidade',com,pct+'% das viagens exibidas','com'),
+    kpi('Com pontualidade',com,pct+'% das viagens exibidas'+(est?' · '+est+' pela partida real':''),'com'),
     kpi('Sem registro',sem,'pontualidade não encontrada','sem')
   ].join('');
   Array.prototype.forEach.call($('kpis').querySelectorAll('.kpi'),function(card){
@@ -1200,12 +1202,14 @@ function celPont(r,naPartida){
   if(COL_OCULTA===(naPartida?'phora0':'phora')) return '';
   var p=r.ponto;
   if(ehPontPartida(r)!==naPartida) return '<td class="t"><span class="dash">—</span></td>';
-  return '<td class="t marca brk">'+(p? '<span title="'+esc(tituloHoraPont(r))+'">'+hhmm(p.dt)+'</span><span class="ptline"><span class="pt" title="'+esc(p.zona)+'">'+esc(p.ponto)+(naPartida&&p.tipo!=='saida'?' · sem saída':'')+'</span></span>' : '<span class="dash">—</span>')+'</td>';
+  if(p && p.tipo==='partida_real') return '<td class="t marca brk"><span title="'+esc(tituloHoraPont(r))+'">'+hhmm(p.dt)+'</span><span class="ptline"><span class="pt est">pela partida real</span></span></td>';
+  return '<td class="t marca brk">'+(p? '<span title="'+esc(tituloHoraPont(r))+'">'+hhmm(p.dt)+'</span><span class="ptline"><span class="pt" title="'+esc(p.zona)+'">'+esc(p.ponto)+(naPartida&&p.tipo==='entrada'?' · sem saída':'')+'</span></span>' : '<span class="dash">—</span>')+'</td>';
 }
 function tituloHoraPont(r){
   var p=r.ponto; if(!p) return '';
   var p2=function(n){return (n<10?'0':'')+n};
   var bruto=p.dtBruto?p2(p.dtBruto.getHours())+':'+p2(p.dtBruto.getMinutes()):hhmm(p.dt);
+  if(p.tipo==='partida_real') return 'Sem registro da cerca na partida: usado o H.Real da partida ('+hhmm(p.dt)+')';
   if(p.tipo==='saida') return 'Saída do raio às '+hhmm(p.dt)+(r.sentido==='volta'?' (última saída do raio do ponto inicial)':'');
   var t='Entrada no raio: registrada '+bruto+(p.ajustado?' → considerada '+hhmm(p.dt)+' (+'+AJUSTE_ENTRADA_MIN+' min de ajuste)':'');
   if(r.sentido==='volta') t+=' | ATENÇÃO: viagem de volta sem evento de saída do raio — exibindo a entrada';
