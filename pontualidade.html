@@ -1095,6 +1095,10 @@ var COLUNAS=[
   {k:'obs',      r:'Observação', g:4, left:true,  get:function(r){return r.viagem.obs}}
 ];
 var GRUPOS=[{r:'Viagem',n:6},{r:'Partida',n:5},{r:'Chegada',n:5},{r:'Passageiros',n:2},{r:'Observação',n:1}];
+/* largura de cada coluna (px); a tabela é montada só com as colunas visíveis */
+var LARGURAS={id:78,carro:84,motorista:160,grupo:112,linha:92,itinerario:210,ponto0:140,prog0:76,real0:86,phora0:150,res0:94,
+  ponto1:140,prog1:76,phora:172,fim:86,res1:94,passTotal:112,passPont:112,obs:260};
+var COL_OCULTA='';
 
 function desenhar(){
   var base=filtradosBase();
@@ -1129,11 +1133,18 @@ function desenhar(){
     card.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click();} };
   });
 
+  // filtro só de idas: some a pontualidade da Partida · só de voltas: some a da Chegada
+  COL_OCULTA = FILTROS.card==='volta' ? 'phora' : (FILTROS.card==='ida' ? 'phora0' : '');
+  var cols=COLUNAS.filter(function(c){return c.k!==COL_OCULTA;});
+  var larg=0;
+  $('tbl').querySelector('colgroup').innerHTML=cols.map(function(c){ larg+=LARGURAS[c.k]; return '<col style="width:'+LARGURAS[c.k]+'px">'; }).join('');
+  $('tbl').style.width=larg+'px';
   // cabeçalho em dois níveis: bloco (Partida / Chegada) e coluna
   var thg=GRUPOS.map(function(g,i){
-    return '<th class="grp g'+i+(i>0?' group-start':'')+'" colspan="'+g.n+'">'+g.r+'</th>';
+    var n=cols.filter(function(c){return c.g===i;}).length;
+    return '<th class="grp g'+i+(i>0?' group-start':'')+'" colspan="'+n+'">'+g.r+'</th>';
   }).join('');
-  var th=COLUNAS.map(function(c){
+  var th=cols.map(function(c){
     var seta = ORDEM.col===c.k ? (ORDEM.dir>0?' ▲':' ▼') : '';
     var start=(c.k==='ponto0'||c.k==='ponto1'||c.k==='passTotal'||c.k==='obs')?' group-start':''; return '<th class="sub g'+c.g+start+'" data-k="'+c.k+'">'+c.r+seta+'</th>';
   }).join('');
@@ -1153,7 +1164,7 @@ function desenhar(){
 
   // corpo
   if(!linhas.length){
-    $('tbl').tBodies[0].innerHTML='<tr><td colspan="'+COLUNAS.length+'"><div class="empty">Nenhuma viagem para os filtros atuais.</div></td></tr>';
+    $('tbl').tBodies[0].innerHTML='<tr><td colspan="'+cols.length+'"><div class="empty">Nenhuma viagem para os filtros atuais.</div></td></tr>';
   }else{
     var html=[];
     linhas.forEach(function(r,i){
@@ -1186,6 +1197,7 @@ function desenhar(){
 /* VOLTA: a cerca de pontualidade fica na PARTIDA (saída da mina) · IDA: na CHEGADA */
 function ehPontPartida(r){ return (String(r.sentido||'').toLowerCase()||sentidoViagem(r.viagem.tipo))==='volta'; }
 function celPont(r,naPartida){
+  if(COL_OCULTA===(naPartida?'phora0':'phora')) return '';
   var p=r.ponto;
   if(ehPontPartida(r)!==naPartida) return '<td class="t"><span class="dash">—</span></td>';
   return '<td class="t marca brk">'+(p? '<span title="'+esc(tituloHoraPont(r))+'">'+hhmm(p.dt)+'</span><span class="ptline"><span class="pt" title="'+esc(p.zona)+'">'+esc(p.ponto)+(naPartida&&p.tipo!=='saida'?' · sem saída':'')+'</span></span>' : '<span class="dash">—</span>')+'</td>';
