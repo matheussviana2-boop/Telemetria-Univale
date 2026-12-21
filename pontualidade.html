@@ -172,7 +172,7 @@ header .spacer{flex:1}
 
 /* ---------- tabela ---------- */
 .tablewrap{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:70vh}
-table{border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.25;table-layout:fixed;width:2058px;max-width:none;margin:0 auto}
+table{border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.25;table-layout:fixed;width:2208px;max-width:none;margin:0 auto}
 thead th{
   position:sticky;z-index:2;background:#105B56;color:#F1FBFA;text-align:center;
   padding:8px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:600;white-space:nowrap;
@@ -291,7 +291,7 @@ td.left .pt{margin:0}
   <div class="tablewrap" id="tablewrap" style="display:none"><table id="tbl">
     <colgroup>
       <col style="width:78px"><col style="width:84px"><col style="width:160px"><col style="width:112px"><col style="width:92px"><col style="width:210px">
-      <col style="width:140px"><col style="width:76px"><col style="width:86px"><col style="width:94px">
+      <col style="width:140px"><col style="width:76px"><col style="width:86px"><col style="width:150px"><col style="width:94px">
       <col style="width:140px"><col style="width:76px"><col style="width:172px"><col style="width:86px"><col style="width:94px">
       <col style="width:112px"><col style="width:112px">
       <col style="width:260px">
@@ -1083,17 +1083,18 @@ var COLUNAS=[
   {k:'ponto0',   r:'Ponto',      g:1, left:true,  get:function(r){return r.viagem.ponto0}},
   {k:'prog0',    r:'H.Prog',     g:1, left:false, get:function(r){return r.viagem.prog0}},
   {k:'real0',    r:'H.Real',     g:1, left:false, get:function(r){return r.viagem.real0}},
+  {k:'phora0',   r:'H.Pontualidade', g:1, left:false, get:function(r){return ehPontPartida(r)&&r.ponto?r.ponto.ts:null}},
   {k:'res0',     r:'Situação',   g:1, left:false, get:function(r){return r.viagem.res0}},
   {k:'ponto1',   r:'Ponto',      g:2, left:true,  get:function(r){return r.viagem.ponto1}},
   {k:'prog1',    r:'H.Prog',     g:2, left:false, get:function(r){return r.viagem.prog1}},
-  {k:'phora',    r:'H.Pontualidade', g:2, left:false, get:function(r){return r.ponto?r.ponto.ts:null}},
+  {k:'phora',    r:'H.Pontualidade', g:2, left:false, get:function(r){return !ehPontPartida(r)&&r.ponto?r.ponto.ts:null}},
   {k:'fim',      r:'H.Real',     g:2, left:false, get:function(r){return r.viagem.fim}},
   {k:'res1',     r:'Situação',   g:2, left:false, get:function(r){return r.viagem.res1}},
   {k:'passTotal',r:'<span class="colicon" title="Azul: total de embarques da viagem (cada cartão conta uma vez)">'+iconeCartao('#38BDF8')+'</span>', g:3, left:false, get:function(r){return r.passTransportados}},
   {k:'passPont', r:'<span class="colicon" title="Verde: a bordo até a pontualidade (ida: na chegada · volta: na saída)">'+iconeCartao('#22C55E')+'</span>', g:3, left:false, get:function(r){return r.passPontualidade}},
   {k:'obs',      r:'Observação', g:4, left:true,  get:function(r){return r.viagem.obs}}
 ];
-var GRUPOS=[{r:'Viagem',n:6},{r:'Partida',n:4},{r:'Chegada',n:5},{r:'Passageiros',n:2},{r:'Observação',n:1}];
+var GRUPOS=[{r:'Viagem',n:6},{r:'Partida',n:5},{r:'Chegada',n:5},{r:'Passageiros',n:2},{r:'Observação',n:1}];
 
 function desenhar(){
   var base=filtradosBase();
@@ -1167,10 +1168,11 @@ function desenhar(){
         tdW(esc(v.ponto0))+
         tdT(v.prog0? hhmm(v.prog0):null)+
         tdT(v.real0? hhmm(v.real0):null, v.real0?ddmm(v.real0):'')+
+        celPont(r,true)+
         td(pill(v.res0))+
         tdW(esc(v.ponto1))+
         tdT(v.prog1? hhmm(v.prog1):null)+
-        '<td class="t marca brk">'+(p? '<span title="'+esc(tituloHoraPont(r))+'">'+hhmm(p.dt)+'</span><span class="ptline"><span class="pt" title="'+esc(p.zona)+'">'+esc(p.ponto)+(r.sentido==='volta'&&p.tipo!=='saida'?' · sem saída':'')+'</span></span>' : '<span class="dash">—</span>')+'</td>'+
+        celPont(r,false)+
         tdT(v.fim?hhmm(v.fim):null)+
         td(pill(v.res1))+
         td(r.passTransportados==null?'<span class="dash">—</span>':'<span class="pass-num pass-total" title="'+esc(tituloPassTotal(r))+'">'+r.passTransportados+'</span>')+
@@ -1180,6 +1182,13 @@ function desenhar(){
     });
     $('tbl').tBodies[0].innerHTML=html.join('');
   }
+}
+/* VOLTA: a cerca de pontualidade fica na PARTIDA (saída da mina) · IDA: na CHEGADA */
+function ehPontPartida(r){ return (String(r.sentido||'').toLowerCase()||sentidoViagem(r.viagem.tipo))==='volta'; }
+function celPont(r,naPartida){
+  var p=r.ponto;
+  if(ehPontPartida(r)!==naPartida) return '<td class="t"><span class="dash">—</span></td>';
+  return '<td class="t marca brk">'+(p? '<span title="'+esc(tituloHoraPont(r))+'">'+hhmm(p.dt)+'</span><span class="ptline"><span class="pt" title="'+esc(p.zona)+'">'+esc(p.ponto)+(naPartida&&p.tipo!=='saida'?' · sem saída':'')+'</span></span>' : '<span class="dash">—</span>')+'</td>';
 }
 function tituloHoraPont(r){
   var p=r.ponto; if(!p) return '';
@@ -1234,7 +1243,7 @@ async function exportarExcel(){
 
   var grupos=[
     {label:'VIAGEM',      cols:9, cor:'FF115E59', sub:'FF174F4B'},
-    {label:'PARTIDA',     cols:4, cor:'FF176D67', sub:'FF1D5D58'},
+    {label:'PARTIDA',     cols:5, cor:'FF176D67', sub:'FF1D5D58'},
     {label:'CHEGADA',     cols:5, cor:'FF1D7B74', sub:'FF246B65'},
     {label:'PONTUALIDADE',cols:1, cor:'FF23857D', sub:'FF2A756F'},
     {label:'PASSAGEIROS', cols:2, cor:'FF0E6B62', sub:'FF135F57'},
@@ -1253,10 +1262,10 @@ async function exportarExcel(){
   ws.getRow(1).height=26;
 
   var headers=['ID Viagem','Carro','Placa','Motorista','Grupo','Linha','Viagem','Tipo','Data',
-    'Ponto','H.Prog','H.Real','Situação',
+    'Ponto','H.Prog','H.Real','H.Pontualidade','Situação',
     'Ponto','H.Prog','H.Pontualidade','H.Real','Situação',
     'Ponto de pontualidade','Embarques da viagem','A bordo na pontualidade','Observação'];
-  var esquerda={9:1,10:1,4:1,7:1,14:1,19:1,22:1}; // colunas (1-based) com texto mais longo: alinhadas à esquerda
+  var esquerda={9:1,10:1,4:1,7:1,15:1,20:1,23:1}; // colunas (1-based) com texto mais longo: alinhadas à esquerda
 
   var col=1;
   grupos.forEach(function(g){
@@ -1273,11 +1282,11 @@ async function exportarExcel(){
 
   var faixas=[
     {ini:1,fim:9,cor:grupos[0].sub},
-    {ini:10,fim:13,cor:grupos[1].sub},
-    {ini:14,fim:18,cor:grupos[2].sub},
-    {ini:19,fim:19,cor:grupos[3].sub},
-    {ini:20,fim:21,cor:grupos[4].sub},
-    {ini:22,fim:22,cor:grupos[5].sub}
+    {ini:10,fim:14,cor:grupos[1].sub},
+    {ini:15,fim:19,cor:grupos[2].sub},
+    {ini:20,fim:20,cor:grupos[3].sub},
+    {ini:21,fim:22,cor:grupos[4].sub},
+    {ini:23,fim:23,cor:grupos[5].sub}
   ];
   headers.forEach(function(h,i){
     var ci=i+1, faixa=faixas.filter(function(f){return ci>=f.ini&&ci<=f.fim})[0];
@@ -1287,7 +1296,7 @@ async function exportarExcel(){
     cell.font={color:{argb:'FFFFFFFF'},bold:true,size:10};
     cell.alignment={horizontal:'center',vertical:'middle',wrapText:true};
     cell.border={bottom:{style:'thin',color:{argb:'FF8CB7B2'}}};
-    if([10,14,19,20,22].indexOf(ci)>=0) cell.border.left={style:'medium',color:{argb:'FFB9D9D5'}};
+    if([10,15,20,21,23].indexOf(ci)>=0) cell.border.left={style:'medium',color:{argb:'FFB9D9D5'}};
   });
   ws.getRow(3).height=28;
 
@@ -1297,18 +1306,18 @@ async function exportarExcel(){
     var rowIdx=idx+4;
     var vals=[v.id!=null?v.id:'',v.carro,p?p.chapa:(v.placa||''),v.motorista,v.grupo,v.linha,v.itinerario,v.tipo,
       v.real0?ddmm(v.real0):(v.prog0?ddmm(v.prog0):''),
-      v.ponto0,v.prog0?hhmm(v.prog0):'',v.real0?hhmm(v.real0):'',resumoStatus(v.res0),
-      v.ponto1,v.prog1?hhmm(v.prog1):'',p?hhmm(p.dt):'',v.fim?hhmm(v.fim):'',resumoStatus(v.res1),
+      v.ponto0,v.prog0?hhmm(v.prog0):'',v.real0?hhmm(v.real0):'',(p&&ehPontPartida(r))?hhmm(p.dt):'',resumoStatus(v.res0),
+      v.ponto1,v.prog1?hhmm(v.prog1):'',(p&&!ehPontPartida(r))?hhmm(p.dt):'',v.fim?hhmm(v.fim):'',resumoStatus(v.res1),
       p?p.ponto:'',r.passTransportados==null?'':r.passTransportados,r.passPontualidade==null?'':r.passPontualidade,v.obs||''];
     vals.forEach(function(val,ci){
       var cell=ws.getCell(rowIdx,ci+1);
       cell.value=val;
-      cell.alignment={vertical:'middle',horizontal:esquerda[ci+1]?'left':'center',wrapText:ci===21};
+      cell.alignment={vertical:'middle',horizontal:esquerda[ci+1]?'left':'center',wrapText:ci===22};
       cell.border={bottom:{style:'thin',color:{argb:'FFD8E4E2'}}};
-      if([10,14,19,20,22].indexOf(ci+1)>=0) cell.border.left={style:'thin',color:{argb:'FFA9C9C5'}};
+      if([10,15,20,21,23].indexOf(ci+1)>=0) cell.border.left={style:'thin',color:{argb:'FFA9C9C5'}};
       if(idx%2===1) cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF3F9F8'}};
     });
-    [12,17].forEach(function(ci){ // Situação partida / Situação chegada
+    [13,18].forEach(function(ci){ // Situação partida / Situação chegada
       var c=statusCores(vals[ci]);
       if(c){
         var cell=ws.getCell(rowIdx,ci+1);
@@ -1317,11 +1326,11 @@ async function exportarExcel(){
       }
     });
     // mantém no Excel a mesma leitura visual dos dois indicadores de passageiros
-    if(vals[19]!=='' ) ws.getCell(rowIdx,20).font={color:{argb:'FF0284C7'},bold:true};
-    if(vals[20]!=='' ) ws.getCell(rowIdx,21).font={color:{argb:'FF15803D'},bold:true};
+    if(vals[20]!=='' ) ws.getCell(rowIdx,21).font={color:{argb:'FF0284C7'},bold:true};
+    if(vals[21]!=='' ) ws.getCell(rowIdx,22).font={color:{argb:'FF15803D'},bold:true};
   });
 
-  var larguras=[10,9,11,20,16,9,26,7,11, 15,9,9,11, 15,9,12,9,11, 26, 14,14,45];
+  var larguras=[10,9,11,20,16,9,26,7,11, 15,9,9,12,11, 15,9,12,9,11, 26, 14,14,45];
   larguras.forEach(function(w,i){ ws.getColumn(i+1).width=w; });
 
   var buf=await wb.xlsx.writeBuffer();
