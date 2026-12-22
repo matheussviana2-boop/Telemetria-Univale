@@ -968,6 +968,7 @@ function montarResultado(campos,linha){
     viagem:viagem, ponto:ponto, sentido:g('sentido')||sentidoViagem(viagem.tipo),
     divergeMotorista:!!ponto && String(g('diverge_motorista'))==='1',
     passTransportados:num('pass_total'), passPontualidade:num('pass_pont'), extraPosPont:num('extra_pos_pont')||0,
+    ocup: g('ocup_hora') ? {dt:dtLocal(g('ocup_hora')), ponto:g('ocup_ponto')} : null,
     janelaRFID:(ji&&jf)?{inicio:ji.getTime(),fim:jf.getTime(),referencia:jr?jr.getTime():null}:null
   };
 }
@@ -1223,13 +1224,14 @@ function tituloPassTotal(r){
   return txt;
 }
 function tituloPassPont(r){
-  var sentido=r.sentido||sentidoViagem(r.viagem.tipo), j=r.janelaRFID||{};
+  var sentido=String(r.sentido||sentidoViagem(r.viagem.tipo)||'').toLowerCase(), j=r.janelaRFID||{};
   if(sentido==='volta'){
     var txt='VOLTA · a bordo na saída da pontualidade';
     if(j.referencia!=null) txt+=' ('+hhmmTs(j.referencia)+')';
     if(r.extraPosPont) txt+=' | +'+r.extraPosPont+' embarque'+(r.extraPosPont===1?'':'s')+' nos 10 min seguintes';
     return txt;
   }
+  if(r.ocup) return 'IDA · a bordo ao passar pela '+String(r.ocup.ponto||'cerca de ocupação').replace(/^REGISTRO-/,'').replace(/_/g,' ')+' (antes de '+hhmm(r.ocup.dt)+')';
   var txt2='IDA · a bordo na chegada à pontualidade';
   if(j.referencia!=null) txt2+=' (antes de '+hhmmTs(j.referencia)+')';
   return txt2;
