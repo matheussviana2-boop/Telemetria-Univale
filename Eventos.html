@@ -153,6 +153,7 @@ button { cursor: pointer; }
   .sug button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; background: none; border: 0; text-align: left; padding: 8px 12px; font-size: 13.5px; min-height: 42px; align-items: center; }
   .sug button:hover, .sug button.foco { background: rgba(34,211,238,.12); }
   .sug small { color: var(--ink3); white-space: nowrap; font-size: 12px; }
+  .sug .opNI span { color: #FFD166; font-style: italic; font-weight: 600; } .sug .opNI { border-bottom: 1px solid rgba(150,165,175,.25); }
   .sug em { font-style: normal; font-size: 11.5px; color: var(--ink3); grid-column: 1; }
   .sug mark { background: none; color: var(--neon); font-weight: 700; }
 </style>
@@ -523,18 +524,32 @@ $('fPer').onchange = () => { F.dia = $('fPer').value; render(); };
 const iMot = $('fMot'), sMot = $('sMot'); let sugs = [], foco = -1;
 const fecharSug = () => { sMot.classList.remove('on'); iMot.setAttribute('aria-expanded', 'false'); foco = -1; };
 function posSug() { const r = iMot.closest('.campo').getBoundingClientRect(); sMot.style.left = r.left + 'px'; sMot.style.top = (r.bottom + 4) + 'px'; sMot.style.width = Math.max(r.width, 320) + 'px'; }
+// opção "Motorista não identificado": junta todos os eventos sem motorista ou com motorista não identificado (aparece ao clicar no campo)
+const qtdNI = () => { const a = niInc; niInc = true; const n = filtrar('motorista').filter(l => !l.ident).length; niInc = a; return n; };
+const TERMOS_NI = ['NAO IDENTIFICADO', 'MOTORISTA NAO IDENTIFICADO', 'SEM MOTORISTA', 'EM BRANCO', 'BRANCO'];
 function mostrarSug() {
-  const q = semAcento(iMot.value.trim());
-  if (q.length < 2) { fecharSug(); return; }
-  sugs = MOTORISTAS.filter(([m]) => semAcento(m).includes(q)).slice(0, 8);
+  const q = semAcento(iMot.value.trim()), Q = q.toUpperCase();
+  const comNI = !q || TERMOS_NI.some(t => t.startsWith(Q) || (Q.length >= 4 && t.includes(Q)));
+  if (q.length < 2 && !comNI) { fecharSug(); return; }
+  sugs = (q.length >= 2 ? MOTORISTAS.filter(([m]) => semAcento(m).includes(q)).slice(0, 8) : []);
+  // campo vazio: a opção aparece sozinha; digitando, vai para o fim da lista (Enter continua escolhendo o primeiro motorista)
+  if (comNI) sugs[q ? 'push' : 'unshift']([NI, qtdNI(), 'eventos sem motorista ou com motorista não identificado']);
   const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i');
-  sMot.innerHTML = sugs.length ? sugs.map(([m, n, s], i) => '<button role="option" data-i="' + i + '"' + (i === foco ? ' class="foco"' : '') + '><span>' + esc(m).replace(re, '<mark>$1</mark>') + '</span><small>' + fmt(n) + ' eventos</small><em>' + esc(s) + '</em></button>').join('')
+  sMot.innerHTML = sugs.length ? sugs.map(([m, n, s], i) => '<button role="option" data-i="' + i + '" class="' + (i === foco ? 'foco' : '') + (m === NI ? ' opNI' : '') + '"><span>' + (m === NI ? 'Motorista não identificado' : esc(m).replace(re, '<mark>$1</mark>')) + '</span><small>' + fmt(n) + ' eventos</small><em>' + esc(s) + '</em></button>').join('')
     : '<div class="vazio" style="padding:10px 12px">Nenhum motorista encontrado</div>';
   posSug(); sMot.classList.add('on'); iMot.setAttribute('aria-expanded', 'true');
   sMot.querySelectorAll('button').forEach(b => b.onmousedown = ev => { ev.preventDefault(); escolherMot(sugs[+b.dataset.i][0]); });
 }
-function escolherMot(m) { iMot.value = m; fecharSug(); F.motorista = m; render(); }
-iMot.addEventListener('input', () => { foco = -1; if (!iMot.value.trim() && F.motorista) { F.motorista = ''; render(); } mostrarSug(); });
+let niAntes = null;   // estado da flag "Não identificados" antes de escolher o filtro de não identificado
+function escolherMot(m) {
+  if (m === NI) { if (F.motorista !== NI) niAntes = niInc; niInc = true; }
+  else if (F.motorista === NI && niAntes != null) { niInc = niAntes; niAntes = null; }
+  F.motorista = m; iMot.value = rotMot(); fecharSug(); render();
+}
+iMot.addEventListener('input', () => { foco = -1;
+  if (!iMot.value.trim() && F.motorista) { if (F.motorista === NI && niAntes != null) { niInc = niAntes; niAntes = null; } F.motorista = ''; render(); }
+  mostrarSug(); });
+iMot.addEventListener('focus', () => { if (!iMot.value.trim()) mostrarSug(); });
 // ao sair do campo: se o texto não for um motorista escolhido, volta ao filtro atual
 iMot.addEventListener('blur', () => setTimeout(() => { fecharSug(); if (iMot.value.trim().toUpperCase() !== F.motorista) iMot.value = rotMot(); }, 150));
 iMot.addEventListener('keydown', ev => {
@@ -602,7 +617,7 @@ const popupEvento = l => '<b>' + esc(cap(l.evento)) + '</b> <span style="color:'
   '<br>Veículo ' + esc(l.frota) + ' · ' + esc(l.setor) + '<br>' + esc(l.ident ? l.motorista : 'Motorista não identificado') + (l.vel != null ? '<br>' + velTxt(l) : '') + (l.rpm ? ' · ' + fmt(l.rpm) + ' rpm' : '') + (l.local ? '<br>' + esc(l.local) : '');
 // botão pequeno dentro do mapa: alterna entre Ruas e Satélite
 ['ckNIr', 'ckNIe'].forEach(id => $(id).onchange = e => { niInc = e.target.checked;
-  if (!niInc && F.motorista === NI) { F.motorista = ''; F.setor = ''; sincronizar(); }
+  if (!niInc && F.motorista === NI) { F.motorista = ''; niAntes = null; sincronizar(); }
   render(false); });
 const bFundo = $('bFundo'); L.DomEvent.disableClickPropagation(bFundo); L.DomEvent.disableScrollPropagation(bFundo);
 bFundo.onclick = () => { trocarFundo(fundo === 'ruas' ? 'sat' : 'ruas'); const t = fundo === 'ruas' ? 'Ver satélite' : 'Ver mapa de ruas';
